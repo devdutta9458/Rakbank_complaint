@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RAKBANK Complaint Analyzer — Preview</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.24.7/babel.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/recharts/2.12.7/Recharts.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0a1628; color: #e2e8f0; font-family: 'Inter', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 999px; }
+
+  .glass { background: linear-gradient(135deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02)); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; box-shadow: 0 20px 40px rgba(0,0,0,0.3); }
+  .glass:hover { border-color: rgba(255,255,255,0.12); }
+
+  header { border-bottom: 1px solid rgba(255,255,255,0.06); background: rgba(10,22,40,0.8); backdrop-filter: blur(20px); position: sticky; top: 0; z-index: 50; }
+  .header-inner { max-width: 1600px; margin: 0 auto; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; }
+  .logo { display: flex; align-items: center; gap: 12px; }
+  .logo-icon { width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(135deg, #34d399, #0d9488); display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(16,185,129,0.2); }
+  .logo h1 { font-size: 18px; font-weight: 700; color: white; letter-spacing: -0.3px; }
+  .logo h1 span { color: #34d399; }
+  .logo p { font-size: 11px; color: #6b7280; font-weight: 500; letter-spacing: 1.5px; text-transform: uppercase; }
+
+  .tabs { display: flex; gap: 4px; }
+  .tab { display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 12px; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.2s; border: none; background: none; color: #9ca3af; }
+  .tab:hover { color: #e5e7eb; background: rgba(255,255,255,0.04); }
+  .tab.active { background: rgba(255,255,255,0.1); color: white; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+
+  main { max-width: 1600px; margin: 0 auto; padding: 24px; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+  .kpi { padding: 20px; position: relative; overflow: hidden; }
+  .kpi::before { content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; opacity: 0.03; background: radial-gradient(circle, var(--glow) 0%, transparent 70%); }
+  .kpi-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+  .kpi-icon { width: 40px; height: 40px; border-radius: 12px; background: rgba(255,255,255,0.06); display: flex; align-items: center; justify-content: center; }
+  .kpi-value { font-size: 30px; font-weight: 700; color: white; letter-spacing: -1px; }
+  .kpi-title { font-size: 14px; color: #9ca3af; margin-top: 4px; }
+  .kpi-sub { font-size: 12px; color: #6b7280; margin-top: 8px; }
+  .badge-up { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 500; padding: 2px 8px; border-radius: 8px; background: rgba(239,68,68,0.1); color: #f87171; }
+  .badge-down { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 500; padding: 2px 8px; border-radius: 8px; background: rgba(16,185,129,0.1); color: #34d399; }
+
+  .charts-row { display: grid; grid-template-columns: 3fr 2fr; gap: 24px; margin-bottom: 24px; }
+  .chart-card { padding: 24px; }
+  .chart-title { font-size: 14px; font-weight: 600; color: #d1d5db; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+
+  .emerging { padding: 24px; border-left: 4px solid rgba(245,158,11,0.5); margin-bottom: 24px; }
+  .emerging h3 { font-size: 14px; font-weight: 600; color: #fbbf24; margin-bottom: 12px; }
+  .cluster-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+  .cluster { background: rgba(255,255,255,0.03); border-radius: 12px; padding: 16px; border: 1px solid rgba(255,255,255,0.06); }
+  .cluster-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .cluster-name { font-size: 14px; font-weight: 600; color: white; }
+  .cluster-badge { font-size: 12px; font-family: 'JetBrains Mono'; background: rgba(245,158,11,0.15); color: #fbbf24; padding: 2px 8px; border-radius: 6px; }
+  .cluster-text { font-size: 12px; color: #9ca3af; line-height: 1.6; }
+
+  .issues-card { padding: 24px; margin-bottom: 24px; }
+  .issue-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .issue-num { width: 24px; text-align: right; font-size: 12px; color: #6b7280; font-family: 'JetBrains Mono'; }
+  .issue-content { flex: 1; }
+  .issue-header { display: flex; justify-content: space-between; margin-bottom: 4px; }
+  .issue-name { font-size: 14px; color: #d1d5db; }
+  .issue-count { font-size: 12px; color: #6b7280; font-family: 'JetBrains Mono'; }
+  .issue-bar-bg { height: 6px; background: rgba(255,255,255,0.04); border-radius: 999px; overflow: hidden; }
+  .issue-bar { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #10b981, #2dd4bf); transition: width 1s; }
+
+  /* Table Tab */
+  .toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+  .search-wrap { position: relative; flex: 1; min-width: 200px; }
+  .search-wrap input { width: 100%; padding: 10px 16px 10px 40px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; font-size: 14px; color: #e5e7eb; outline: none; transition: all 0.2s; }
+  .search-wrap input:focus { border-color: rgba(16,185,129,0.4); box-shadow: 0 0 0 2px rgba(16,185,129,0.1); }
+  .search-wrap input::placeholder { color: #6b7280; }
+  .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #6b7280; }
+  select { padding: 10px 12px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; font-size: 14px; color: #d1d5db; cursor: pointer; outline: none; }
+  .result-count { font-size: 12px; color: #6b7280; margin-left: auto; }
+  .cat-filter { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 12px; background: rgba(99,102,241,0.15); color: #818cf8; font-size: 12px; font-weight: 500; border: 1px solid rgba(99,102,241,0.25); cursor: pointer; }
+  .cat-filter:hover { background: rgba(99,102,241,0.25); }
+
+  .table-wrap { border-radius: 16px; border: 1px solid rgba(255,255,255,0.06); overflow: auto; max-height: calc(100vh - 240px); }
+  table { width: 100%; font-size: 14px; border-collapse: collapse; }
+  thead { position: sticky; top: 0; z-index: 10; }
+  thead tr { background: #0f1a2e; border-bottom: 1px solid rgba(255,255,255,0.06); }
+  th { text-align: left; padding: 12px 16px; font-size: 11px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; }
+  td { padding: 12px 16px; border-bottom: 1px solid rgba(255,255,255,0.03); }
+  tr.clickable { cursor: pointer; transition: background 0.15s; }
+  tr.clickable:hover { background: rgba(255,255,255,0.03); }
+  tr.selected { background: rgba(16,185,129,0.07); }
+  .mono { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #9ca3af; }
+  .truncate { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sentiment { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; }
+  .s1 { background: rgba(16,185,129,0.2); color: #34d399; border: 1px solid rgba(16,185,129,0.3); }
+  .s2 { background: rgba(20,184,166,0.2); color: #2dd4bf; border: 1px solid rgba(20,184,166,0.3); }
+  .s3 { background: rgba(245,158,11,0.2); color: #fbbf24; border: 1px solid rgba(245,158,11,0.3); }
+  .s4 { background: rgba(249,115,22,0.2); color: #fb923c; border: 1px solid rgba(249,115,22,0.3); }
+  .s5 { background: rgba(239,68,68,0.2); color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
+
+  /* Drawer */
+  .drawer-overlay { display: flex; gap: 24px; height: calc(100vh - 140px); }
+  .drawer { width: 40%; padding: 24px; overflow-y: auto; animation: slideIn 0.3s ease; }
+  @keyframes slideIn { from { transform: translateX(20px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+  .drawer-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; }
+  .drawer h3 { font-size: 18px; font-weight: 700; color: white; }
+  .drawer .date { font-size: 12px; color: #6b7280; margin-top: 4px; }
+  .close-btn { padding: 6px; border-radius: 8px; background: none; border: none; cursor: pointer; color: #9ca3af; }
+  .close-btn:hover { background: rgba(255,255,255,0.06); }
+  .section { margin-bottom: 24px; }
+  .section-title { font-size: 11px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+  .section-title.green { color: #34d399; }
+  .desc-box { background: rgba(255,255,255,0.03); border-radius: 12px; padding: 16px; font-size: 14px; color: #d1d5db; line-height: 1.6; border: 1px solid rgba(255,255,255,0.05); }
+  .field { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
+  .field-label { font-size: 12px; color: #6b7280; width: 80px; flex-shrink: 0; padding-top: 2px; }
+  .field-value { font-size: 14px; color: #e5e7eb; }
+  .entities-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .entity { background: rgba(255,255,255,0.03); border-radius: 8px; padding: 10px; border: 1px solid rgba(255,255,255,0.05); }
+  .entity-label { font-size: 10px; color: #6b7280; text-transform: uppercase; }
+  .entity-value { font-size: 14px; font-family: 'JetBrains Mono'; color: #fbbf24; margin-top: 2px; }
+  .resolution { background: rgba(16,185,129,0.06); border-radius: 12px; padding: 16px; font-size: 14px; color: #6ee7b7; line-height: 1.6; border: 1px solid rgba(16,185,129,0.15); }
+
+  /* Upload Tab */
+  .upload-container { max-width: 720px; margin: 48px auto; }
+  .upload-zone { padding: 64px; text-align: center; cursor: pointer; transition: all 0.3s; }
+  .upload-zone:hover { border-color: rgba(255,255,255,0.15); box-shadow: 0 20px 40px rgba(0,0,0,0.4); }
+  .upload-icon-wrap { width: 80px; height: 80px; margin: 0 auto 24px; border-radius: 16px; background: rgba(255,255,255,0.04); display: flex; align-items: center; justify-content: center; transition: all 0.3s; }
+  .upload-zone:hover .upload-icon-wrap { background: rgba(255,255,255,0.06); }
+  .upload-title { font-size: 20px; font-weight: 700; color: white; margin-bottom: 8px; }
+  .upload-desc { font-size: 14px; color: #9ca3af; margin-bottom: 16px; }
+  .upload-hint { font-size: 12px; color: #6b7280; }
+  .upload-hint span { color: #9ca3af; font-weight: 500; }
+  .info-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 32px; }
+  .info-card { padding: 16px; text-align: center; }
+  .info-card p.title { font-size: 14px; font-weight: 600; color: #e5e7eb; margin: 12px 0 4px; }
+  .info-card p.desc { font-size: 12px; color: #6b7280; line-height: 1.5; }
+
+  .recharts-default-tooltip { background: #1a2744 !important; border: 1px solid rgba(255,255,255,0.1) !important; border-radius: 12px !important; }
+
+  /* Donut legend fix */
+  .recharts-legend-item-text { font-size: 12px !important; color: #9ca3af !important; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const ANALYTICS_DATA = {"total": 50, "avg_sentiment": 3.08, "escalation_rate": 20.0, "categories": {"Cards": {"count": 12, "percentage": 24.0}, "Digital Onboarding": {"count": 10, "percentage": 20.0}, "Loans/Mortgages": {"count": 9, "percentage": 18.0}, "Balance Transfers": {"count": 9, "percentage": 18.0}, "ATM Disputes": {"count": 7, "percentage": 14.0}, "Remittances": {"count": 3, "percentage": 6.0}}, "top_sub_issues": [{"issue": "Unauthorized card charge", "count": 10}, {"issue": "UAE Pass integration failure", "count": 8}, {"issue": "Delayed inter-bank transfer", "count": 8}, {"issue": "EMI debit date mismatch", "count": 7}, {"issue": "General service inquiry", "count": 6}, {"issue": "Cash not dispensed but debited", "count": 5}, {"issue": "Exchange rate discrepancy", "count": 3}, {"issue": "EID scanning timeout", "count": 2}, {"issue": "ATM card retention", "count": 1}], "daily_volumes": [{"date": "2025-05-01", "count": 2}, {"date": "2025-05-02", "count": 2}, {"date": "2025-05-03", "count": 2}, {"date": "2025-05-04", "count": 2}, {"date": "2025-05-05", "count": 2}, {"date": "2025-05-06", "count": 2}, {"date": "2025-05-07", "count": 2}, {"date": "2025-05-08", "count": 2}, {"date": "2025-05-09", "count": 2}, {"date": "2025-05-10", "count": 2}, {"date": "2025-05-11", "count": 2}, {"date": "2025-05-12", "count": 2}, {"date": "2025-05-13", "count": 2}, {"date": "2025-05-14", "count": 2}, {"date": "2025-05-15", "count": 2}, {"date": "2025-05-16", "count": 2}, {"date": "2025-05-17", "count": 2}, {"date": "2025-05-18", "count": 2}, {"date": "2025-05-19", "count": 2}, {"date": "2025-05-20", "count": 2}, {"date": "2025-05-21", "count": 2}, {"date": "2025-05-22", "count": 2}, {"date": "2025-05-23", "count": 2}, {"date": "2025-05-24", "count": 2}, {"date": "2025-05-25", "count": 2}], "anomalies": [], "channels": {"Mobile": 21, "Web": 14, "Call Center": 8, "Branch": 7}, "emerging_clusters": [{"sub_issue": "Unauthorized card charge", "count_in_window": 3, "window_days": 4, "sample_snippet": "App notification says my salary was credited but the balance hasn't updated. It'"}]};
+const COMPLAINTS_DATA = [{"complaint_id": "CMP-001", "raised_date": "2025-05-01T00:00:00", "channel": "Mobile", "description": "I tried registering on the RAKBANK app using my Emirates ID but the EID scanner keeps timing out after 30 seconds. I've tried 5 times now. This is very frustrating.", "analysis": {"primary_category": "Digital Onboarding", "sub_issue": "EID scanning timeout", "sentiment_score": 3, "extracted_entities": {"atm_id": null, "error_code": null, "branch_name": null, "merchant": null, "amount": null}, "actionable_resolution": "Escalate to Digital Channels team. Check ICA/EIDA gateway logs for the session. Offer branch walk-in as fallback."}}, {"complaint_id": "CMP-002", "raised_date": "2025-05-01T00:00:00", "channel": "Branch", "description": "Visited Deira City Centre branch to open a savings account. Was told to wait 45 minutes but ended up waiting 2 hours. The staff were apologetic but this is unacceptable for a premium banking service.", "analysis": {"primary_category": "Loans/Mortgages", "sub_issue": "EMI debit date mismatch", "sentiment_score": 5, "extracted_entities": {"atm_id": null, "error_code": null, "branch_name": null, "merchant": null, "amount": null}, "actionable_resolution": "Review loan schedule vs actual debit dates. Correct standing instruction if misaligned. Waive penalty if bank error."}}, {"complaint_id": "CMP-003", "raised_date": "2025-05-02T00:00:00", "channel": "Mobile", "description": "ATM #ATM0942 at Mall of Emirates did not dispense AED 2000 but my account was debited. Error code E401 appeared on screen. I need this resolved immediately.", "analysis": {"primary_category": "ATM Disputes", "sub_issue": "Cash not dispensed but debited", "sentiment_score": 3, "extracted_entities": {"atm_id": "#ATM0942", "error_code": "E401", "branch_name": null, "merchant": null, "amount": "aed 2000"}, "actionable_resolution": "Initiate ATM journal pull for the terminal. Cross-check with switch logs and process provisional credit within 48h per CB UAE guidelines."}}, {"complaint_id": "CMP-004", "raised_date": "2025-05-02T00:00:00", "channel": "Web", "description": "My credit card was blocked after a transaction in London. I had informed the bank about my travel plans beforehand. Now I'm stuck abroad without access to funds. This is ridiculous.", "analysis": {"primary_category": "Cards", "sub_issue": "Unauthorized card charge", "sentiment_score": 5, "extracted_entities": {"atm_id": null, "error_code": null, "branch_name": null, "merchant": null, "amount": null}, "actionable_resolution": "Verify transaction via Visa/MC network. If unauthorized, initiate chargeback. If travel-related, whitelist region and unblock."}}, {"complaint_id": "CMP-005", "raised_date": "2025-05-03T00:00:00", "channel": "Call Center", "description": "I want to inquire about the current exchange rate for sending money to India via your remittance service. Could you please provide the USD to INR rate?", "analysis": {"primary_category": "Remittances", "sub_issue": "Exchange rate discrepancy", "sentiment_score": 1, "extracted_entities": {"atm_id": null, "error_code": null, "branch_name": null, "merchant": null, "amount": null}, "actionable_resolution": "Verify FX rate lock timestamp. Compare with treasury mid-market rate. Process adjustment if spread >0.5% deviation."}}, {"complaint_id": "CMP-006", "raised_date": "2025-05-03T00:00:00", "channel": "Mobile", "description": "UAE Pass login keeps showing System Error 503 when I try to complete my digital onboarding. I've been trying for 3 days straight.", "analysis": {"primary_category": "Digital Onboarding", "sub_issue": "UAE Pass integration failure", "sentiment_score": 3, "extracted_entities": {"atm_id": null, "error_code": "503", "branch_name": null, "merchant": null, "amount": null}, "actionable_resolution": "Escalate to Digital Channels team. Check ICA/EIDA gateway logs for the session. Offer branch walk-in as fallback."}}, {"complaint_id": "CMP-007", "raised_date": "2025-05-04T00:00:00", "channel": "Web", "description": "Balance transfer from my RAKBANK account to ADCB has been pending for 5 business days. Reference number TXN-88421. The receiving bank says they haven't received anything.", "analysis": {"primary_category": "Balance Transfers", "sub_issue": "Delayed inter-bank transfer", "sentiment_score": 3, "extracted_entities": {"atm_id": null, "error_code": null, "branch_name": null, "merchant": null, "amount": null}, "actionable_resolution": "Trace via UAEFTS/IPP reference. Confirm beneficiary bank receipt. Escalate to payments ops if >24h SLA breach."}}, {"complaint_id": "CMP-008", "raised_date": "2025-05-04T00:00:00", "channel": "Mobile", "description": "Your mobile app crashes every time I try to view my loan EMI schedule. Running iOS 17.4 on iPhone 15 Pro. Please fix this.", "analysis": {"primary_category": "Loans/Mortgages", "sub_issue": "EMI debit date mismatch", "sentiment_score": 1, "extracted_entities": {"atm_id": null, "error_code": null, "branch_name": null, "merchant": null, "amount": null}, "actionable_resolution": "Review loan schedule vs actual debit dates. Correct standing instruction if misaligned. Waive penalty if bank error."}}, {"complaint_id": "CMP-009", "raised_date": "2025-05-05T00:00:00", "channel": "Branch", "description": "The mortgage advisor at Jumeirah branch gave me completely wrong information about early settlement fees. I was told 1% but the actual charge is 3%. This feels like a scam.", "analysis": {"primary_category": "Loans/Mortgages", "sub_issue": "EMI debit date mismatch", "sentiment_score": 5, "extracted_entities": {"atm_id": null, "error_code": null, "branch_name": null, "merchant": null, "amount": null}, "actionable_resolution": "Review loan schedule vs actual debit dates. Correct standing instruction if misaligned. Waive penalty if bank error."}}, {"complaint_id": "CMP-010", "raised_date": "2025-05-05T00:00:00", "channel": "Call Center", "description": "Kindly help me update my phone number linked to my account. My old number is no longer active.", "analysis": {"primary_category": "Cards", "sub_issue": "General service inquiry", "sentiment_score": 1, "extracted_entities": {"atm_id": null, "error_code": null, "branch_name": null, "merchant": null, "amount": null}, "actionable_resolution": "Verify transaction via Visa/MC network. If unauthorized, initiate chargeback. If travel-related, whitelist region and unblock."}}, {"complaint_id": "CMP-011", "raised_date": "2025-05-06T00:00:00", "channel": "Mobile", "description": "ATM #ATM1205 at Dubai Marina ate my card and did not return it. I need my card back urgently as I have bills to pay.", "analysis": {"primary_category": "ATM Disputes", "sub_issue": "Cash not dispensed but debited", "sentiment_score": 3, "extracted_entities": {"atm_id": "#ATM1205", "error_code": null, "branch_name": null, "merchant": null, "amount": null}, "actionable_resolution": "Initiate ATM journal pull for the terminal. Cross-check with switch logs and process provisional credit within 48h per CB UAE guidelines."}}, {"complaint_id": "CMP-012", "raised_date": "2025-05-06T00:00:00", "channel": "Web", "description": "I applied for a personal loan 3 weeks ago and still haven't heard back. No updates on the app either. What's the status?", "analysis": {"primary_category": "Loans/Mortgages", "sub_issue": "EMI debit date mismatch", "sentiment_score": 3, "extracted_entities": {"atm_id": null, "error_code": null, "branch_name": null, "merchant": null, "amount": null}, "actionable_resolution": "Review loan schedule vs actual debit dates. Correct standing instruction if misaligned. Waive penalty if bank error."}}, {"complaint_id": "CMP-013", "raised_date": "2025-05-07T00:00:00", "channel": "Mobile", "description": "System Error 503 during UAE Pass verification. This is the 4th day in a row. I'm about to give up on RAKBANK entirely and go to Emirates NBD.", "analysis": {"primary_category": "Digital Onboarding", "sub_issue": "UAE Pass integration failure", "sentiment_score": 3, "extracted_entities": {"atm_id": null, "error_code": "503", "branch_name": null, "merchant": null, "amount": null}, "actionable_resolution": "Escalate to Digital Channels team. Check ICA/EIDA gateway logs for the session. Offer branch walk-in as fallback."}}, {"complaint_id": "CMP-014", "raised_date": "2025-05-07T00:00:00", "channel": "Mobile", "description": "System Error 503 again!!! UAE Pass digital onboarding is completely broken. Fix your systems. I'm furious.", "analysis": {"primary_category": "Digital Onboarding", "sub_issue": "UAE Pass integration failure", "sentiment_score": 5, "extracted_entities": {"atm_id": null, "error_code": "503", "branch_name": null, "merchant": null, "amount": null}, "actionable_resolution": "Escalate to Digital Channels team. Check ICA/EIDA gateway logs for the session. Offer branch walk-in as fallback."}}, {"complaint_id": "CMP-015", "raised_date": "2025-05-08T00:00:00", "channel": "Call Center", "description": "Sent AED 5000 to Philippines via RAKBANK remittance. Exchange rate applied was 14.8 PHP but the advertised rate was 15.2 PHP. That's a significant difference on my transfer.", "analysis": {"primary_category": "Balance Transfers", "sub_issue": "Delayed inter-bank transfer", "sentiment_score": 3, "extracted_entities": {"atm_id": null, "error_code": null, "branch_name": null, "merchant": null, "amount": "aed 5000"}, "actionable_resolution": "Trace via UAEFTS/IPP reference. Confirm beneficiary bank receipt. Escalate to payments ops if >24h SLA breach."}}, {"complaint_id": "CMP-016", "raised_date": "2025-05-08T00:00:00", "channel": "Mobile", "description": "System Error 503 on UAE Pass login. 5th day now. I've documented everything and will be filing a complaint with the Central Bank of UAE if this isn't resolved by tomorrow.", "analysis": {"primary_category": "Digital Onboarding", "sub_issue": "UAE Pass integration failure", "sentiment_score": 3, "extracted_entities": {"atm_id": null, "error_code": "503", "branch_name": null, "merchant": null, "amount": null}, "actionable_resolution": "Escalate to Digital Channels team. Check ICA/EIDA gateway logs for the session. Offer branch walk-in as fallback."}}, {"complaint_id": "CMP-017", "raised_date": "2025-05-09T00:00:00", "channel": "Web", "description": "Unauthorized transaction of AED 1,500 on my debit card at a merchant called GAMING_INTL. I did not make this purchase. Please investigate immediately.", "analysis": {"primary_category": "Cards", "sub_issue": "Unauthorized card charge", "sentiment_score": 1, "extracted_entities": {"atm_id": null, "error_code": null, "branch_name": null, "merchant": null, "amount": "aed 1,500"}, "actionable_resolution": "Verify transaction via Visa/MC network. If unauthorized, initiate chargeback. If travel-related, whitelist region and unblock."}}, {"complaint_id": "CMP-018", "raised_date": "2025-05-09T00:00:00", "channel": "Mobile", "description": "EID scanning during account opening keeps failing. The camera doesn't focus properly. Tried on WiFi and mobile data \u2014 same issue. Very disappointed.", "analysis": {"primary_category": "Digital Onboarding", "sub_issue": "EID scanning timeout", "sentiment_score": 4, "extracted_entities": {"atm_id": null, "error_code": null, "branch_name": null, "merchant": null, "amount": null}, "actionable_resolution": "Escalate to Digital Channels team. Check ICA/EIDA gateway logs for the session. Offer branch walk-in as fallback."}}, {"complaint_id": "CMP-019", "raised_date": "2025-05-10T00:00:00", "channel": "Branch", "description": "Al Barsha branch ATM #ATM0567 gave me AED 100 notes instead of AED 500 notes that I requested. The total amount is correct but I specifically needed large denominations.", "analysis": {"primary_category": "ATM Disputes", "sub_issue": "Cash not dispensed but debited", "sentiment_score": 3, "extracted_entities": {"atm_id": "#ATM0567", "error_code": null, "branch_name": null, "merchant": null, "amount": "aed 100"}, "actionable_resolution": "Initiate ATM journal pull for the terminal. Cross-check with switch logs and process provisional credit within 48h per CB UAE guidelines."}}, {"complaint_id": "CMP-020", "raised_date": "2025-05-10T00:00:00", "channel": "Mobile", "description": "My credit card annual fee of AED 500 was charged despite being told it would be waived when I signed up. The relationship manager at Business Bay branch confirmed the waiver verbally.", "analysis": {"primary_category": "Cards", "sub_issue": "Unauthorized card charge", "sentiment_score": 3, "extracted_entities": {"atm_id": null, "error_code": null, "branch_name": null, "merchant": null, "amount": "aed 500"}, "actionable_resolution": "Verify transaction via Visa/MC network. If unauthorized, initiate chargeback. If travel-related, whitelist region and unblock."}}, {"complaint_id": "CMP-021", "raised_date": "2025-05-11T00:00:00", "channel": "Web", "description": "Standing instruction for my car loan EMI was debited twice this month \u2014 AED 2,800 x 2. I need an immediate reversal of the duplicate charge.", "analysis": {"primary_category": "Cards", "sub_issue": "Unauthorized card charge", "sentiment_score": 3, "extracted_entities": {"atm_id": null, "error_code": null, "branch_name": null, "merchant": null, "amount": "aed 2,800"}, "actionable_resolution": "Verify transaction via Visa/MC network. If unauthorized, initiate chargeback. If travel-related, whitelist region and unblock."}}, {"complaint_id": "CMP-022", "raised_date": "2025-05-11T00:00:00", "channel": "Call Center", "description": "I sent money to my family in Pakistan through RAKBANK's remittance service but the beneficiary hasn't received it after 4 working days. Transaction ID: RMT-44291.", "analysis": {"primary_category": "Remittances", "sub_issue": "Exchange rate discrepancy", "sentiment_score": 3, "extracted_entities": {"atm_id": null, "error_code": null, "branch_name": null, "merchant": null, "amount": null}, "actionable_resolution": "Verify FX rate lock timestamp. Compare with treasury mid-market rate. Process adjustment if spread >0.5% deviation."}}, {"complaint_id": "CMP-023", "raised_date": "2025-05-12T00:00:00", "channel": "Mobile", "description": "The app is showing my balance as AED 0.00 but I know I have funds. This happened after the latest app update. Very concerning.", "analysis": {"primary_category": "Balance Transfers", "sub_issue": "Delayed inter-bank transfer", "sentiment_score": 3, "extracted_entities": {"atm_id": null, "error_code": null, "branch_name": null, "merchant": null, "amount": "aed 0.00"}, "actionable_resolution": "Trace via UAEFTS/IPP reference. Confirm beneficiary bank receipt. Escalate to payments ops if >24h SLA breach."}}, {"complaint_id": "CMP-024", "raised_date": "2025-05-12T00:00:00", "channel": "Web", "description": "Cannot access my account online. Password reset link sends to my old email which I can't access. I've called 3 times and each time I'm told to visit a branch. Terrible service.", "analysis": {"primary_category": "Loans/Mortgages", "sub_issue": "General service inquiry", "sentiment_score": 5, "extracted_entities": {"atm_id": null, "error_code": null, "branch_name": null, "merchant": null, "amount": null}, "actionable_resolution": "Review loan schedule vs actual debit dates. Correct standing instruction if misaligned. Waive penalty if bank error."}}, {"complaint_id": "CMP-025", "raised_date": "2025-05-13T00:00:00", "channel": "Mobile", "description": "System Error 503 when trying UAE Pass onboarding. I've been complaining about this for a week. Still not fixed. I want to speak to a manager. This is the worst banking experience I've ever had.", "analysis": {"primary_category": "Digital Onboarding", "sub_issue": "UAE Pass integration failure", "sentiment_score": 5, "extracted_entities": {"atm_id": null, "error_code": "503", "branch_name": null, "merchant": null, "amount": null}, "actionable_resolution": "Escalate to Digital Channels team. Check ICA/EIDA gateway logs for the session. Offer branch walk-in as fallback."}}, {"complaint_id": "CMP-026", "raised_date": "2025-05-13T00:00:00", "channel": "Branch", "description": "Applied for a home mortgage at Festival City branch. The processing fee of AED 3,000 was charged upfront but my application was rejected. I want a full refund of the processing fee.", "analysis": {"primary_category": "Balance Transfers", "sub_issue": "Delayed inter-bank transfer", "sentiment_score": 3, "extracted_entities": {"atm_id": null, "error_code": null, "branch_name": null, "merchant": null, "amount": "aed 3,000"}, "actionable_resolution": "Trace via UAEFTS/IPP reference. Confirm beneficiary bank receipt. Escalate to payments ops if >24h SLA breach."}}, {"complaint_id": "CMP-027", "raised_date": "2025-05-14T00:00:00", "channel": "Web", "description": "My forex card was loaded with USD but the conversion rate was significantly worse than what was shown on the app at the time of transaction. I want an explanation and adjustment.", "analysis": {"primary_category": "Cards", "sub_issue": "Unauthorized card charge", "sentiment_score": 3, "extracted_entities": {"atm_id": null, "error_code": null, "branch_name": null, "merchant": null, "amount": null}, "actionable_resolution": "Verify transaction via Visa/MC network. If unauthorized, initiate chargeback. If travel-related, whitelist region and unblock."}}, {"complaint_id": "CMP-028", "raised_date": "2025-05-14T00:00:00", "channel": "Mobile", "description": "ATM #ATM0942 at Mall of Emirates is broken AGAIN. This is the second time this month. Cash was not dispensed but AED 3,000 was debited. Error E401.", "analysis": {"primary_category": "ATM Disputes", "sub_issue": "Cash not dispensed but debited", "sentiment_score": 3, "extracted_entities": {"atm_id": "#ATM0942", "error_code": "E401", "branch_name": null, "merchant": null, "amount": "aed 3,000"}, "actionable_resolution": "Initiate ATM journal pull for the terminal. Cross-check with switch logs and process provisional credit within 48h per CB UAE guidelines."}}, {"complaint_id": "CMP-029", "raised_date": "2025-05-15T00:00:00", "channel": "Call Center", "description": "Could you please help me understand the eligibility criteria for your salary transfer loan? I'm earning AED 12,000 per month.", "analysis": {"primary_category": "Balance Transfers", "sub_issue": "Delayed inter-bank transfer", "sentiment_score": 1, "extracted_entities": {"atm_id": null, "error_code": null, "branch_name": null, "merchant": null, "amount": "aed 12,000"}, "actionable_resolution": "Trace via UAEFTS/IPP reference. Confirm beneficiary bank receipt. Escalate to payments ops if >24h SLA breach."}}, {"complaint_id": "CMP-030", "raised_date": "2025-05-15T00:00:00", "channel": "Mobile", "description": "Account opening via digital onboarding failed at the final step. System Error 503. I've wasted 2 weeks on this. Closing my application and going to FAB instead. Goodbye RAKBANK.", "analysis": {"primary_category": "Digital Onboarding", "sub_issue": "UAE Pass integration failure", "sentiment_score": 3, "extracted_entities": {"atm_id": null, "error_code": "503", "branch_name": null, "merchant": null, "amount": null}, "actionable_resolution": "Escalate to Digital Channels team. Check ICA/EIDA gateway logs for the session. Offer branch walk-in as fallback."}}, {"complaint_id": "CMP-031", "raised_date": "2025-05-16T00:00:00", "channel": "Web", "description": "I received an SMS about a transaction of AED 750 at a store in Sharjah but I was in Abu Dhabi at the time. This is clearly fraud. Please block my card immediately.", "analysis": {"primary_category": "Cards", "sub_issue": "Unauthorized card charge", "sentiment_score": 5, "extracted_entities": {"atm_id": null, "error_code": null, "branch_name": null, "merchant": null, "amount": "aed 750"}, "actionable_resolution": "Verify transaction via Visa/MC network. If unauthorized, initiate chargeback. If travel-related, whitelist region and unblock."}}, {"complaint_id": "CMP-032", "raised_date": "2025-05-16T00:00:00", "channel": "Branch", "description": "Waited 90 minutes at Silicon Oasis branch for a simple account statement. Only 2 counters open despite 30+ people waiting. Your branch staffing is abysmal.", "analysis": {"primary_category": "Balance Transfers", "sub_issue": "General service inquiry", "sentiment_score": 4, "extracted_entities": {"atm_id": null, "error_code": null, "branch_name": null, "merchant": null, "amount": null}, "actionable_resolution": "Trace via UAEFTS/IPP reference. Confirm beneficiary bank receipt. Escalate to payments ops if >24h SLA breach."}}, {"complaint_id": "CMP-033", "raised_date": "2025-05-17T00:00:00", "channel": "Mobile", "description": "The cheque deposit feature in the app rejected my cheque image 4 times saying 'image not clear' even though it's perfectly legible. Wasted 30 minutes.", "analysis": {"primary_category": "Loans/Mortgages", "sub_issue": "General service inquiry", "sentiment_score": 3, "extracted_entities": {"atm_id": null, "error_code": null, "branch_name": null, "merchant": null, "amount": null}, "actionable_resolution": "Review loan schedule vs actual debit dates. Correct standing instruction if misaligned. Waive penalty if bank error."}}, {"complaint_id": "CMP-034", "raised_date": "2025-05-17T00:00:00", "channel": "Web", "description": "Balance transfer promotion advertised 0% for 6 months but I was charged 2.99% from month one. This is misleading advertising.", "analysis": {"primary_category": "Balance Transfers", "sub_issue": "Delayed inter-bank transfer", "sentiment_score": 3, "extracted_entities": {"atm_id": null, "error_code": null, "branch_name": null, "merchant": null, "amount": null}, "actionable_resolution": "Trace via UAEFTS/IPP reference. Confirm beneficiary bank receipt. Escalate to payments ops if >24h SLA breach."}}, {"complaint_id": "CMP-035", "raised_date": "2025-05-18T00:00:00", "channel": "Call Center", "description": "My car insurance linked to the auto loan hasn't been renewed automatically as promised. The policy expired 2 weeks ago and I only just found out.", "analysis": {"primary_category": "Loans/Mortgages", "sub_issue": "EMI debit date mismatch", "sentiment_score": 3, "extracted_entities": {"atm_id": null, "error_code": null, "branch_name": null, "merchant": null, "amount": null}, "actionable_resolution": "Review loan schedule vs actual debit dates. Correct standing instruction if misaligned. Waive penalty if bank error."}}, {"complaint_id": "CMP-036", "raised_date": "2025-05-18T00:00:00", "channel": "Mobile", "description": "System Error 503 continues on UAE Pass. It's been 12 days. I've submitted 4 complaints with no resolution. I'm posting this on social media now.", "analysis": {"primary_category": "Digital Onboarding", "sub_issue": "UAE Pass integration failure", "sentiment_score": 3, "extracted_entities": {"atm_id": null, "error_code": "503", "branch_name": null, "merchant": null, "amount": null}, "actionable_resolution": "Escalate to Digital Channels team. Check ICA/EIDA gateway logs for the session. Offer branch walk-in as fallback."}}, {"complaint_id": "CMP-037", "raised_date": "2025-05-19T00:00:00", "channel": "Web", "description": "Sent AED 10,000 to Egypt through your remittance. Was supposed to arrive in 24 hours. It's been 6 days. My family is depending on this money urgently.", "analysis": {"primary_category": "Remittances", "sub_issue": "Exchange rate discrepancy", "sentiment_score": 3, "extracted_entities": {"atm_id": null, "error_code": null, "branch_name": null, "merchant": null, "amount": "aed 10,000"}, "actionable_resolution": "Verify FX rate lock timestamp. Compare with treasury mid-market rate. Process adjustment if spread >0.5% deviation."}}, {"complaint_id": "CMP-038", "raised_date": "2025-05-19T00:00:00", "channel": "Branch", "description": "Credit card replacement was promised in 5-7 business days. It's been 3 weeks and I still don't have it. Nobody can give me a tracking update. Very frustrating.", "analysis": {"primary_category": "Cards", "sub_issue": "Unauthorized card charge", "sentiment_score": 3, "extracted_entities": {"atm_id": null, "error_code": null, "branch_name": null, "merchant": null, "amount": null}, "actionable_resolution": "Verify transaction via Visa/MC network. If unauthorized, initiate chargeback. If travel-related, whitelist region and unblock."}}, {"complaint_id": "CMP-039", "raised_date": "2025-05-20T00:00:00", "channel": "Mobile", "description": "ATM at JLT cluster D (#ATM1890) charged me AED 25 as a withdrawal fee even though I'm a RAKBANK customer. This shouldn't happen at your own ATMs.", "analysis": {"primary_category": "ATM Disputes", "sub_issue": "ATM card retention", "sentiment_score": 3, "extracted_entities": {"atm_id": "#ATM1890", "error_code": null, "branch_name": null, "merchant": null, "amount": "aed 25"}, "actionable_resolution": "Initiate ATM journal pull for the terminal. Cross-check with switch logs and process provisional credit within 48h per CB UAE guidelines."}}, {"complaint_id": "CMP-040", "raised_date": "2025-05-20T00:00:00", "channel": "Web", "description": "My personal loan early settlement quote shows an amount AED 4,500 higher than what I calculated based on the terms. Please provide a detailed breakdown.", "analysis": {"primary_category": "Loans/Mortgages", "sub_issue": "EMI debit date mismatch", "sentiment_score": 1, "extracted_entities": {"atm_id": null, "error_code": null, "branch_name": null, "merchant": null, "amount": "aed 4,500"}, "actionable_resolution": "Review loan schedule vs actual debit dates. Correct standing instruction if misaligned. Waive penalty if bank error."}}, {"complaint_id": "CMP-041", "raised_date": "2025-05-21T00:00:00", "channel": "Mobile", "description": "App notification says my salary was credited but the balance hasn't updated. It's been 8 hours. I have rent due today.", "analysis": {"primary_category": "Cards", "sub_issue": "Unauthorized card charge", "sentiment_score": 3, "extracted_entities": {"atm_id": null, "error_code": null, "branch_name": null, "merchant": null, "amount": null}, "actionable_resolution": "Verify transaction via Visa/MC network. If unauthorized, initiate chargeback. If travel-related, whitelist region and unblock."}}, {"complaint_id": "CMP-042", "raised_date": "2025-05-21T00:00:00", "channel": "Call Center", "description": "Question about linking my RAKBANK account to Apple Pay. The option doesn't appear in my wallet app.", "analysis": {"primary_category": "ATM Disputes", "sub_issue": "General service inquiry", "sentiment_score": 1, "extracted_entities": {"atm_id": null, "error_code": null, "branch_name": null, "merchant": null, "amount": null}, "actionable_resolution": "Initiate ATM journal pull for the terminal. Cross-check with switch logs and process provisional credit within 48h per CB UAE guidelines."}}, {"complaint_id": "CMP-043", "raised_date": "2025-05-22T00:00:00", "channel": "Web", "description": "Mortgage interest rate was increased without prior notification. My original agreement says 3.49% fixed for 3 years but I'm being charged 4.25% since last month.", "analysis": {"primary_category": "Loans/Mortgages", "sub_issue": "EMI debit date mismatch", "sentiment_score": 3, "extracted_entities": {"atm_id": null, "error_code": null, "branch_name": null, "merchant": null, "amount": null}, "actionable_resolution": "Review loan schedule vs actual debit dates. Correct standing instruction if misaligned. Waive penalty if bank error."}}, {"complaint_id": "CMP-044", "raised_date": "2025-05-22T00:00:00", "channel": "Mobile", "description": "Digital onboarding \u2014 video verification call keeps dropping. I've attempted it 6 times over 3 days. Each time I wait 20 minutes in queue only for the call to disconnect.", "analysis": {"primary_category": "Digital Onboarding", "sub_issue": "UAE Pass integration failure", "sentiment_score": 3, "extracted_entities": {"atm_id": null, "error_code": null, "branch_name": null, "merchant": null, "amount": null}, "actionable_resolution": "Escalate to Digital Channels team. Check ICA/EIDA gateway logs for the session. Offer branch walk-in as fallback."}}, {"complaint_id": "CMP-045", "raised_date": "2025-05-23T00:00:00", "channel": "Branch", "description": "Deposited AED 50,000 cash at Business Bay branch. Receipt shows the deposit but it's not reflecting in my account after 48 hours. This is a large sum and I'm very worried.", "analysis": {"primary_category": "ATM Disputes", "sub_issue": "Cash not dispensed but debited", "sentiment_score": 3, "extracted_entities": {"atm_id": null, "error_code": null, "branch_name": null, "merchant": null, "amount": "aed 50,000"}, "actionable_resolution": "Initiate ATM journal pull for the terminal. Cross-check with switch logs and process provisional credit within 48h per CB UAE guidelines."}}, {"complaint_id": "CMP-046", "raised_date": "2025-05-23T00:00:00", "channel": "Web", "description": "Your website's fund transfer page has been 'under maintenance' for 3 days straight. I can't make urgent payments. When will it be fixed?", "analysis": {"primary_category": "Balance Transfers", "sub_issue": "Delayed inter-bank transfer", "sentiment_score": 3, "extracted_entities": {"atm_id": null, "error_code": null, "branch_name": null, "merchant": null, "amount": null}, "actionable_resolution": "Trace via UAEFTS/IPP reference. Confirm beneficiary bank receipt. Escalate to payments ops if >24h SLA breach."}}, {"complaint_id": "CMP-047", "raised_date": "2025-05-24T00:00:00", "channel": "Mobile", "description": "Tried to increase my credit card limit through the app. Application was declined with no reason given. I have a perfect payment history for 4 years.", "analysis": {"primary_category": "Cards", "sub_issue": "Unauthorized card charge", "sentiment_score": 3, "extracted_entities": {"atm_id": null, "error_code": null, "branch_name": null, "merchant": null, "amount": null}, "actionable_resolution": "Verify transaction via Visa/MC network. If unauthorized, initiate chargeback. If travel-related, whitelist region and unblock."}}, {"complaint_id": "CMP-048", "raised_date": "2025-05-24T00:00:00", "channel": "Call Center", "description": "I need to close my savings account. I've been trying to do this for a month. Each time I call, I'm transferred between departments and nobody takes ownership.", "analysis": {"primary_category": "Balance Transfers", "sub_issue": "Delayed inter-bank transfer", "sentiment_score": 3, "extracted_entities": {"atm_id": null, "error_code": null, "branch_name": null, "merchant": null, "amount": null}, "actionable_resolution": "Trace via UAEFTS/IPP reference. Confirm beneficiary bank receipt. Escalate to payments ops if >24h SLA breach."}}, {"complaint_id": "CMP-049", "raised_date": "2025-05-25T00:00:00", "channel": "Web", "description": "Auto-debit for utility bills failed even though I have sufficient balance. Now I have late fees from DEWA. RAKBANK should compensate me for these charges.", "analysis": {"primary_category": "Cards", "sub_issue": "Unauthorized card charge", "sentiment_score": 3, "extracted_entities": {"atm_id": null, "error_code": null, "branch_name": null, "merchant": null, "amount": null}, "actionable_resolution": "Verify transaction via Visa/MC network. If unauthorized, initiate chargeback. If travel-related, whitelist region and unblock."}}, {"complaint_id": "CMP-050", "raised_date": "2025-05-25T00:00:00", "channel": "Mobile", "description": "The worst banking app I've ever used. Crashes constantly, UI is confusing, and now my recent transactions show someone else's transactions. This is a serious data breach!!!", "analysis": {"primary_category": "Cards", "sub_issue": "General service inquiry", "sentiment_score": 5, "extracted_entities": {"atm_id": null, "error_code": null, "branch_name": null, "merchant": null, "amount": null}, "actionable_resolution": "Verify transaction via Visa/MC network. If unauthorized, initiate chargeback. If travel-related, whitelist region and unblock."}}];
+</script>
+<script type="text/babel">
+const { useState, useMemo, useCallback } = React;
+const { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } = Recharts;
+
+const CATEGORY_COLORS = {
+  'Digital Onboarding': '#6366f1', 'ATM Disputes': '#f43f5e', 'Balance Transfers': '#0ea5e9',
+  'Cards': '#f59e0b', 'Account Services': '#10b981', 'Remittances': '#8b5cf6', 'Loans/Mortgages': '#ec4899',
+};
+const SENTIMENT = { 1: {l:'Calm',c:'s1'}, 2: {l:'Mild',c:'s2'}, 3: {l:'Moderate',c:'s3'}, 4: {l:'Frustrated',c:'s4'}, 5: {l:'Escalated',c:'s5'} };
+
+const SVG = {
+  shield: <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="white" strokeWidth="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>,
+  chart: <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>,
+  table: <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>,
+  upload: <svg width="40" height="40" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>,
+  x: <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path d="M18 6 6 18M6 6l12 12"/></svg>,
+  search: <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>,
+  zap: <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>,
+  trend: <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#34d399" strokeWidth="2"><path d="m23 6-9.5 9.5-5-5L1 18"/></svg>,
+  fire: <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path d="M12 12c-2-2.67-4-4.33-4-6.5a4 4 0 1 1 8 0c0 2.17-2 3.83-4 6.5z"/></svg>,
+  alert: <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path d="M12 9v4m0 4h.01M10.29 3.86l-8.6 14.84A2 2 0 0 0 3.4 22h17.2a2 2 0 0 0 1.71-3.3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>,
+  bot: <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="#34d399" strokeWidth="2"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4M8 16h0M16 16h0"/></svg>,
+  file: <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><path d="M14 2v6h6"/></svg>,
+  sparkles: <svg width="32" height="32" fill="none" viewBox="0 0 24 24" stroke="#34d399" strokeWidth="1.5"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3z"/></svg>,
+};
+
+function CustomTooltip({ active, payload, label }) {
+  if (!active || !payload?.length) return null;
+  return <div style={{background:'#1a2744',border:'1px solid rgba(255,255,255,0.1)',borderRadius:12,padding:12,boxShadow:'0 20px 40px rgba(0,0,0,0.4)'}}>
+    <p style={{fontSize:12,color:'#9ca3af',marginBottom:4}}>{label}</p>
+    <p style={{fontSize:18,fontWeight:700,color:'white'}}>{payload[0].value} <span style={{fontSize:12,color:'#9ca3af'}}>complaints</span></p>
+  </div>;
+}
+
+function PieLabel({ cx, cy, midAngle, innerRadius, outerRadius, percent }) {
+  if (percent < 0.05) return null;
+  const R = Math.PI / 180, r = innerRadius + (outerRadius - innerRadius) * 0.5;
+  return <text x={cx + r * Math.cos(-midAngle * R)} y={cy + r * Math.sin(-midAngle * R)} fill="white" textAnchor="middle" dominantBaseline="central" fontSize={12} fontWeight={600}>{(percent*100).toFixed(0)}%</text>;
+}
+
+function ExecutiveInsights({ analytics: a, onCategoryClick }) {
+  const pieData = useMemo(() => Object.entries(a.categories).map(([name, d]) => ({ name, value: d.count, color: CATEGORY_COLORS[name] || '#64748b' })), [a]);
+  const topSubs = a.top_sub_issues?.slice(0, 3) || [];
+
+  return <div>
+    <div className="kpi-grid">
+      <div className="glass kpi" style={{'--glow':'#10b981'}}><div className="kpi-header"><div className="kpi-icon" style={{color:'#10b981'}}>{SVG.chart}</div></div><div className="kpi-value">{a.total}</div><div className="kpi-title">Total Complaints</div><div className="kpi-sub">This reporting period</div></div>
+      <div className="glass kpi" style={{'--glow': a.avg_sentiment >= 3.5 ? '#ef4444' : '#f59e0b'}}><div className="kpi-header"><div className="kpi-icon" style={{color:'#f59e0b'}}>{SVG.fire}</div></div><div className="kpi-value">{a.avg_sentiment}</div><div className="kpi-title">Avg Sentiment Score</div><div className="kpi-sub">Scale: 1 (Calm) → 5 (Escalated)</div></div>
+      <div className="glass kpi" style={{'--glow':'#ef4444'}}><div className="kpi-header"><div className="kpi-icon" style={{color:'#ef4444'}}>{SVG.alert}</div><span className={a.escalation_rate > 20 ? 'badge-up' : 'badge-down'}>{a.escalation_rate > 20 ? '↑12%' : '↓5%'}</span></div><div className="kpi-value">{a.escalation_rate}%</div><div className="kpi-title">Escalation Rate</div><div className="kpi-sub">Sentiment 4 or 5</div></div>
+      <div className="glass kpi" style={{'--glow':'#8b5cf6'}}><div className="kpi-header"><div className="kpi-icon" style={{color:'#8b5cf6'}}>{SVG.zap}</div></div><div className="kpi-value">{topSubs.length}</div><div className="kpi-title">Core Friction Points</div><div className="kpi-sub">{topSubs.map(s=>s.issue).join(' · ')}</div></div>
+    </div>
+
+    <div className="charts-row">
+      <div className="glass chart-card">
+        <div className="chart-title">{SVG.trend} Complaint Volume Over Time</div>
+        <ResponsiveContainer width="100%" height={320}>
+          <AreaChart data={a.daily_volumes} margin={{top:5,right:5,left:-20,bottom:0}}>
+            <defs><linearGradient id="vg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#10b981" stopOpacity={0.3}/><stop offset="95%" stopColor="#10b981" stopOpacity={0}/></linearGradient></defs>
+            <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)"/>
+            <XAxis dataKey="date" tick={{fontSize:11,fill:'#6b7280'}} tickFormatter={v=>v.slice(5)} axisLine={{stroke:'rgba(255,255,255,0.06)'}}/>
+            <YAxis tick={{fontSize:11,fill:'#6b7280'}} axisLine={false} tickLine={false}/>
+            <Tooltip content={<CustomTooltip/>}/>
+            <Area type="monotone" dataKey="count" stroke="#10b981" strokeWidth={2} fill="url(#vg)" animationDuration={1200}/>
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
+      <div className="glass chart-card">
+        <div className="chart-title">Category Distribution</div>
+        <ResponsiveContainer width="100%" height={320}>
+          <PieChart>
+            <Pie data={pieData} cx="50%" cy="45%" innerRadius={65} outerRadius={110} paddingAngle={3} dataKey="value" labelLine={false} label={<PieLabel/>} animationDuration={1000} onClick={e=>onCategoryClick?.(e.name)} cursor="pointer">
+              {pieData.map((e,i) => <Cell key={i} fill={e.color} stroke="transparent"/>)}
+            </Pie>
+            <Legend verticalAlign="bottom" iconType="circle" iconSize={8}/>
+          </PieChart>
+        </ResponsiveContainer>
+        <p style={{fontSize:11,color:'#6b7280',textAlign:'center',marginTop:8}}>Click a slice to filter the Deep Dive view</p>
+      </div>
+    </div>
+
+    {a.emerging_clusters?.length > 0 && <div className="glass emerging">
+      <h3>⚡ AI-Detected Emerging Trends</h3>
+      <div className="cluster-grid">
+        {a.emerging_clusters.map((c,i) => <div key={i} className="cluster"><div className="cluster-header"><span className="cluster-name">{c.sub_issue}</span><span className="cluster-badge">{c.count_in_window} in {c.window_days}d</span></div><p className="cluster-text">"{c.sample_snippet}..."</p></div>)}
+      </div>
+    </div>}
+
+    <div className="glass issues-card">
+      <div className="chart-title">Top Issues Breakdown</div>
+      {a.top_sub_issues?.slice(0,8).map((issue,i) => {
+        const max = a.top_sub_issues[0]?.count || 1;
+        return <div key={i} className="issue-row"><span className="issue-num">{i+1}</span><div className="issue-content"><div className="issue-header"><span className="issue-name">{issue.issue}</span><span className="issue-count">{issue.count}</span></div><div className="issue-bar-bg"><div className="issue-bar" style={{width:`${(issue.count/max)*100}%`}}/></div></div></div>;
+      })}
+    </div>
+  </div>;
+}
+
+function DeepDiveExplorer({ complaints, categoryFilter, onClearFilter }) {
+  const [search, setSearch] = useState('');
+  const [sentFilter, setSentFilter] = useState(null);
+  const [sortBy, setSortBy] = useState('date');
+  const [selId, setSelId] = useState(null);
+
+  const filtered = useMemo(() => {
+    let d = [...complaints];
+    if (categoryFilter) d = d.filter(c => c.analysis?.primary_category === categoryFilter);
+    if (sentFilter) d = d.filter(c => c.analysis?.sentiment_score === sentFilter);
+    if (search) { const q = search.toLowerCase(); d = d.filter(c => (c.description||'').toLowerCase().includes(q) || (c.complaint_id||'').toLowerCase().includes(q) || (c.analysis?.sub_issue||'').toLowerCase().includes(q) || (c.analysis?.primary_category||'').toLowerCase().includes(q)); }
+    d.sort((a,b) => sortBy === 'sentiment' ? (b.analysis?.sentiment_score||0) - (a.analysis?.sentiment_score||0) : (b.raised_date||'').localeCompare(a.raised_date||''));
+    return d;
+  }, [complaints, categoryFilter, sentFilter, search, sortBy]);
+
+  const sel = useMemo(() => selId ? complaints.find(c => c.complaint_id === selId) : null, [selId, complaints]);
+
+  return <div className="drawer-overlay">
+    <div style={{flex:1,display:'flex',flexDirection:'column',minWidth:0,transition:'all 0.3s',maxWidth:sel?'60%':'100%'}}>
+      <div className="toolbar">
+        <div className="search-wrap"><span className="search-icon">{SVG.search}</span><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search complaints, categories, sub-issues..."/></div>
+        {categoryFilter && <button className="cat-filter" onClick={onClearFilter}>⊞ {categoryFilter} ✕</button>}
+        <select value={sentFilter||''} onChange={e=>setSentFilter(e.target.value?parseInt(e.target.value):null)}><option value="">All Sentiments</option>{[5,4,3,2,1].map(s=><option key={s} value={s}>{SENTIMENT[s].l} ({s})</option>)}</select>
+        <select value={sortBy} onChange={e=>setSortBy(e.target.value)}><option value="date">Sort by Date</option><option value="sentiment">Sort by Severity</option></select>
+        <span className="result-count">{filtered.length} results</span>
+      </div>
+      <div className="table-wrap">
+        <table><thead><tr><th>ID</th><th>Date</th><th>Category</th><th>Sub-Issue</th><th style={{textAlign:'center'}}>Sentiment</th><th>Channel</th></tr></thead>
+        <tbody>{filtered.map((c,i) => {
+          const s = c.analysis?.sentiment_score||3, cfg = SENTIMENT[s], isSel = selId===c.complaint_id;
+          return <tr key={c.complaint_id||i} className={`clickable ${isSel?'selected':''}`} onClick={()=>setSelId(isSel?null:c.complaint_id)}>
+            <td className="mono">{c.complaint_id}</td>
+            <td className="mono">{(c.raised_date||'').slice(0,10)}</td>
+            <td style={{fontSize:13,color:'#d1d5db'}}>{c.analysis?.primary_category}</td>
+            <td className="truncate" style={{fontSize:13,color:'#9ca3af'}}>{c.analysis?.sub_issue}</td>
+            <td style={{textAlign:'center'}}><span className={`sentiment ${cfg.c}`}>{cfg.l}</span></td>
+            <td className="mono">{c.channel}</td>
+          </tr>;
+        })}</tbody></table>
+      </div>
+    </div>
+
+    {sel && <div className="glass drawer">
+      <div className="drawer-header"><div><h3>Complaint {sel.complaint_id}</h3><p className="date">{(sel.raised_date||'').slice(0,10)} · {sel.channel}</p></div><button className="close-btn" onClick={()=>setSelId(null)}>{SVG.x}</button></div>
+      <div className="section"><div className="section-title">{SVG.file} IBPS Original Description</div><div className="desc-box">{sel.description||'N/A'}</div></div>
+      <div className="section"><div className="section-title green">{SVG.bot} AI Structural Breakdown</div>
+        <div className="field"><span className="field-label">Category</span><span className="field-value">{sel.analysis?.primary_category}</span></div>
+        <div className="field"><span className="field-label">Sub-Issue</span><span className="field-value">{sel.analysis?.sub_issue}</span></div>
+        <div className="field"><span className="field-label">Sentiment</span><span className="field-value"><span className={`sentiment ${SENTIMENT[sel.analysis?.sentiment_score||3].c}`}>{sel.analysis?.sentiment_score} — {SENTIMENT[sel.analysis?.sentiment_score||3].l}</span></span></div>
+      </div>
+      {sel.analysis?.extracted_entities && <div className="section"><div className="section-title">Extracted Entities</div><div className="entities-grid">
+        {Object.entries(sel.analysis.extracted_entities).filter(([_,v])=>v).map(([k,v])=><div key={k} className="entity"><div className="entity-label">{k.replace(/_/g,' ')}</div><div className="entity-value">{v}</div></div>)}
+        {Object.values(sel.analysis.extracted_entities).every(v=>!v) && <p style={{fontSize:12,color:'#6b7280',gridColumn:'1/-1'}}>No entities extracted</p>}
+      </div></div>}
+      <div className="section"><div className="section-title">✅ Recommended Action</div><div className="resolution">{sel.analysis?.actionable_resolution||'Route to relevant department.'}</div></div>
+    </div>}
+  </div>;
+}
+
+function UploadTab() {
+  return <div className="upload-container">
+    <div className="glass upload-zone"><div className="upload-icon-wrap">{SVG.upload}</div><h2 className="upload-title">Upload Complaint Export</h2><p className="upload-desc">Drag and drop your IBPS export file, or click to browse</p><p className="upload-hint">Supports <span>.csv</span> and <span>.xlsx</span> formats · Required columns: complaint_id, raised_date, channel, description</p></div>
+    <div className="info-grid">
+      <div className="glass info-card">{SVG.sparkles}<p className="title">AI-Powered</p><p className="desc">Claude analyzes each complaint for category, sentiment, and root cause</p></div>
+      <div className="glass info-card"><svg width="32" height="32" fill="none" viewBox="0 0 24 24" stroke="#34d399" strokeWidth="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><p className="title">PII Protected</p><p className="desc">Customer data is anonymized before AI processing</p></div>
+      <div className="glass info-card"><svg width="32" height="32" fill="none" viewBox="0 0 24 24" stroke="#34d399" strokeWidth="1.5"><path d="M18 20V10M12 20V4M6 20v-6"/></svg><p className="title">Instant Insights</p><p className="desc">Executive dashboard generated in seconds with anomaly detection</p></div>
+    </div>
+  </div>;
+}
+
+function App() {
+  const [tab, setTab] = useState('insights');
+  const [catFilter, setCatFilter] = useState(null);
+
+  return <div style={{minHeight:'100vh',display:'flex',flexDirection:'column'}}>
+    <header><div className="header-inner">
+      <div className="logo"><div className="logo-icon">{SVG.shield}</div><div><h1>RAKBANK <span>Complaint Analyzer</span></h1><p>AI-Powered Operations Intelligence</p></div></div>
+      <div className="tabs">
+        <button className={`tab ${tab==='insights'?'active':''}`} onClick={()=>setTab('insights')}>{SVG.chart} Executive Insights</button>
+        <button className={`tab ${tab==='explorer'?'active':''}`} onClick={()=>setTab('explorer')}>{SVG.table} Deep Dive Explorer</button>
+        <button className={`tab ${tab==='upload'?'active':''}`} onClick={()=>setTab('upload')}>{SVG.upload} Upload & Configure</button>
+      </div>
+      <div style={{display:'flex',alignItems:'center',gap:8,fontSize:12,color:'#6b7280'}}>
+        <span style={{width:8,height:8,borderRadius:'50%',background:'#10b981',animation:'pulse 2s infinite'}}></span>
+        Job: <span className="mono">a1508859</span>
+      </div>
+    </div></header>
+    <main>
+      {tab==='insights' && <ExecutiveInsights analytics={ANALYTICS_DATA} onCategoryClick={c=>{setCatFilter(p=>p===c?null:c);setTab('explorer');}}/>}
+      {tab==='explorer' && <DeepDiveExplorer complaints={COMPLAINTS_DATA} categoryFilter={catFilter} onClearFilter={()=>setCatFilter(null)}/>}
+      {tab==='upload' && <UploadTab/>}
+    </main>
+  </div>;
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
