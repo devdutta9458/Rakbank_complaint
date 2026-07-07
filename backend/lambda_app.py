@@ -12,6 +12,7 @@ Env:
   RESULTS_BUCKET — S3 bucket for job results (required)
 """
 
+import asyncio
 import json
 import os
 import traceback
@@ -25,10 +26,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from mangum import Mangum
 
 from services.parser import parse_upload, compute_analytics
+from services import linkedin_service as li
 from main import _fallback_analysis, llm_client
 
 BUCKET = os.environ["RESULTS_BUCKET"]
 BATCH_SIZE = 15
+LINKEDIN_JOB_ID = "linkedin-live"  # stable job the dashboard reads social complaints from
 
 s3 = boto3.client("s3")
 
@@ -132,4 +135,76 @@ async def get_complaints(job_id: str, category: Optional[str] = None, min_sentim
     return {"complaints": processed, "total": len(processed)}
 
 
-handler = Mangum(app)
+# ── LinkedIn social listening ───────────────────────────────────────
+def _load_optional(job_id: str) -> dict:
+    try:
+        obj = s3.get_object(Bucket=BUCKET, Key=_key(job_id))
+        return json.loads(obj["Body"].read())
+    except s3.exceptions.NoSuchKey:
+        return {"processed": [], "analytics": None, "cursor": None}
+
+
+def _persist_linkedin(result: dict) -> dict:
+    existing = _load_optional(LINKEDIN_JOB_ID)
+    merged = li.merge_complaints(existing.get("processed", []), result["complaints"])
+    payload = {
+        "processed": merged,
+        "analytics": compute_analytics(merged),
+        "uploaded_at": datetime.utcnow().isoformat(),
+        "filename": "LinkedIn Live",
+        "cursor": result.get("cursor"),
+    }
+    s3.put_object(
+        Bucket=BUCKET, Key=_key(LINKEDIN_JOB_ID),
+        Body=json.dumps(payload, default=str), ContentType="application/json",
+    )
+    return {
+        "job_id": LINKEDIN_JOB_ID,
+        "fetched": result["fetched"],
+        "new_complaints": len(result["complaints"]),
+        "total_complaints": len(merged),
+        "classified_by": result["classified_by"],
+    }
+
+
+async def _run_linkedin_sync() -> dict:
+    since = _load_optional(LINKEDIN_JOB_ID).get("cursor")
+    result = await li.sync_linkedin(llm_client, since=since)
+    return _persist_linkedin(result)
+
+
+@app.post("/api/jobs/sync-linkedin")
+async def sync_linkedin_endpoint():
+    try:
+        return await _run_linkedin_sync()
+    except li.LinkedInConfigError as e:
+        raise HTTPException(503, str(e))
+    except li.LinkedInTokenExpiredError:
+        # Fallback 2: alert + halt (do not crash the server).
+        print("ALERT: LinkedIn Token Expired - Manual Refresh Required")
+        raise HTTPException(401, "LinkedIn Token Expired - Manual Refresh Required")
+    except li.LinkedInRateLimitError as e:
+        # Fallback 1: rate limited beyond budget — pause gracefully.
+        raise HTTPException(429, str(e))
+    except Exception as e:
+        traceback.print_exc()
+        raise HTTPException(502, f"LinkedIn sync failed: {e}")
+
+
+_asgi = Mangum(app)
+
+
+def handler(event, context):
+    """Dual entry point: EventBridge cron → sync; otherwise HTTP via Mangum."""
+    if event.get("source") == "aws.events" or event.get("detail-type") == "Scheduled Event":
+        try:
+            summary = asyncio.run(_run_linkedin_sync())
+            print(f"Scheduled LinkedIn sync: {summary}")
+            return {"ok": True, **summary}
+        except li.LinkedInTokenExpiredError:
+            print("ALERT: LinkedIn Token Expired - Manual Refresh Required")
+            return {"ok": False, "error": "token_expired"}
+        except li.LinkedInError as e:
+            print(f"Scheduled LinkedIn sync error: {e}")
+            return {"ok": False, "error": str(e)}
+    return _asgi(event, context)

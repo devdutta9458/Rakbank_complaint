@@ -5,7 +5,7 @@ import {
 } from 'recharts'
 import {
   MessageSquare, Thermometer, ShieldAlert, Zap,
-  TrendingUp, TrendingDown, AlertTriangle, BarChart3,
+  TrendingUp, TrendingDown, AlertTriangle, BarChart3, Linkedin,
 } from 'lucide-react'
 
 // ─── Premium dark-glass colour palette ────────────────────────
@@ -287,7 +287,10 @@ export default function ExecutiveInsights({ analytics, onCategoryClick }) {
                 borderRadius:10, padding:14,
               }}>
                 <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:7 }}>
-                  <span style={{ fontSize:13, fontWeight:600, color:T1 }}>{c.sub_issue}</span>
+                  <span style={{ fontSize:13, fontWeight:600, color:T1, display:'inline-flex', alignItems:'center', gap:6 }}>
+                    {c.platform === 'LinkedIn' && <Linkedin size={13} color="#0A66C2" aria-label="Surfaced on LinkedIn" />}
+                    {c.sub_issue}
+                  </span>
                   <span style={{
                     fontSize:10, padding:'2px 6px', borderRadius:4, fontWeight:600,
                     background:'rgba(251,191,36,0.12)', border:'1px solid rgba(251,191,36,0.22)',

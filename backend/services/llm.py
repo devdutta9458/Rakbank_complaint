@@ -30,6 +30,111 @@ RULES:
 """
 
 
+# Short-form social posts are not IBPS tickets: they may be praise, an idle
+# question, or a genuine complaint. This prompt classifies intent first, then
+# only enriches the ones that are complaints.
+SOCIAL_SYSTEM_PROMPT = """You are a social-media triage engine for RAKBANK (UAE).
+You receive short public posts and comments from LinkedIn that mention or tag RAKBANK.
+
+For EACH item, return a JSON object with EXACTLY these fields:
+
+{
+  "classification": one of ["Complaint", "Inquiry", "Praise"],
+  "is_complaint": boolean (true only when classification is "Complaint"),
+  "primary_category": one of ["Digital Onboarding", "ATM Disputes", "Balance Transfers", "Cards", "Account Services", "Remittances", "Loans/Mortgages", "General"],
+  "sub_issue": short root cause (e.g. "App login failure", "Card declined abroad", "Account locked"); "" if not a complaint,
+  "severity": one of ["Low", "Medium", "High"] (High = fraud/loss/threat to leave; use "Low" for non-complaints),
+  "sentiment_score": integer 1-5 (1=Praise/Calm, 3=Moderate, 5=Highly Escalated),
+  "actionable_resolution": concise next step for the social-media team; "" if not a complaint
+}
+
+RULES:
+- Output ONLY valid JSON. For multiple items return a JSON array in the same order.
+- Praise and neutral questions are NOT complaints (is_complaint=false).
+- A complaint is any expression of a problem, failure, loss, or dissatisfaction with RAKBANK services.
+- Be robust to sarcasm ("wonderful, my money vanished again") — judge intent, not surface politeness.
+"""
+
+# Keyword lexicons for the offline heuristic (used when the AI is unreachable).
+_COMPLAINT_WORDS = (
+    "fail", "failed", "down", "crash", "stuck", "error", "worst", "terrible",
+    "scam", "fraud", "unacceptable", "blocked", "declined", "not working",
+    "doesn't work", "cannot", "can't", "unable", "delay", "delayed", "charged",
+    "debited", "refund", "stolen", "unauthorized", "unauthorised", "poor",
+    "disappointed", "ridiculous", "angry", "furious", "waiting", "no response",
+    "horrible", "useless", "complaint", "issue", "problem",
+)
+_PRAISE_WORDS = (
+    "thank", "thanks", "great", "excellent", "love", "amazing", "best",
+    "appreciate", "helpful", "awesome", "wonderful experience", "kudos",
+    "well done", "brilliant service",
+)
+_HIGH_SEVERITY_WORDS = (
+    "fraud", "scam", "stolen", "unauthorized", "unauthorised", "legal",
+    "closing my account", "worst", "unacceptable", "furious", "lawyer",
+    "police", "lost money", "money gone", "vanished",
+)
+_SEVERITY_TO_SENTIMENT = {"Low": 2, "Medium": 3, "High": 5}
+_SOCIAL_CATEGORY_HINTS = {
+    "Cards": ("card", "credit card", "debit", "visa", "mastercard", "declined"),
+    "ATM Disputes": ("atm", "cash", "dispense", "withdraw"),
+    "Digital Onboarding": ("app", "login", "sign up", "signup", "register", "eid", "uae pass", "otp"),
+    "Balance Transfers": ("transfer", "balance", "stuck transfer", "fund"),
+    "Remittances": ("remit", "remittance", "exchange", "send money", "forex"),
+    "Loans/Mortgages": ("loan", "mortgage", "emi", "installment"),
+    "Account Services": ("account", "salary", "statement", "branch", "deposit"),
+}
+
+
+def social_heuristic(text: str) -> dict:
+    """Offline classifier for a single social post — the AI-down fallback.
+
+    Keyword matching tuned to RAKBANK service complaints ("app down",
+    "stuck transfer", "Rakbank fail"). Deterministic, so results are stable.
+    """
+    t = (text or "").lower()
+    is_complaint = any(w in t for w in _COMPLAINT_WORDS)
+    is_praise = any(w in t for w in _PRAISE_WORDS)
+
+    if is_complaint:
+        classification = "Complaint"
+    elif is_praise:
+        classification = "Praise"
+    else:
+        classification = "Inquiry"
+
+    if classification != "Complaint":
+        return {
+            "classification": classification,
+            "is_complaint": False,
+            "primary_category": "General",
+            "sub_issue": "",
+            "severity": "Low",
+            "sentiment_score": 1 if classification == "Praise" else 2,
+            "actionable_resolution": "",
+        }
+
+    category = "General"
+    for cat, hints in _SOCIAL_CATEGORY_HINTS.items():
+        if any(h in t for h in hints):
+            category = cat
+            break
+
+    severity = "High" if any(w in t for w in _HIGH_SEVERITY_WORDS) else "Medium"
+    return {
+        "classification": "Complaint",
+        "is_complaint": True,
+        "primary_category": category,
+        "sub_issue": "Reported via social media",
+        "severity": severity,
+        "sentiment_score": _SEVERITY_TO_SENTIMENT[severity],
+        "actionable_resolution": (
+            "Acknowledge publicly and move the customer to a private channel; "
+            "route to the relevant RAKBANK service team for resolution."
+        ),
+    }
+
+
 class LLMClient:
     """Unified LLM client. Supports 'anthropic' and 'bedrock' providers."""
 
@@ -62,7 +167,29 @@ class LLMClient:
         else:
             return await self._call_anthropic(user_message)
 
-    async def _call_anthropic(self, user_message: str) -> list[dict]:
+    async def classify_social_posts(self, posts: list[dict]) -> list[dict]:
+        """Classify short social posts as Complaint/Inquiry/Praise (+ severity).
+
+        `posts` items are the mapped social schema (see linkedin_service);
+        only `content` is needed here. Returns one analysis dict per post,
+        in order. Raises on transport failure so the caller can fall back to
+        `social_heuristic` per post.
+        """
+        lines = []
+        for i, p in enumerate(posts):
+            content = (p.get("content") or "").replace("\n", " ").strip()
+            lines.append(f"[Post {i}]: {content}")
+
+        user_message = (
+            "Classify each social post below. Return a JSON array with one "
+            "object per post, in the same order:\n\n" + "\n\n".join(lines)
+        )
+
+        if self.provider == "bedrock":
+            return await self._call_bedrock(user_message, system_prompt=SOCIAL_SYSTEM_PROMPT)
+        return await self._call_anthropic(user_message, system_prompt=SOCIAL_SYSTEM_PROMPT)
+
+    async def _call_anthropic(self, user_message: str, system_prompt: str = SYSTEM_PROMPT) -> list[dict]:
         client = self._get_anthropic_client()
         response = await asyncio.to_thread(
             client.messages.create,
@@ -71,13 +198,13 @@ class LLMClient:
             # Classification pipeline: skip adaptive thinking for speed/cost
             # (on Sonnet 5, omitting `thinking` would run adaptive by default).
             thinking={"type": "disabled"},
-            system=SYSTEM_PROMPT,
+            system=system_prompt,
             messages=[{"role": "user", "content": user_message}],
         )
         text = next(b.text for b in response.content if b.type == "text")
         return self._parse_response(text)
 
-    async def _call_bedrock(self, user_message: str) -> list[dict]:
+    async def _call_bedrock(self, user_message: str, system_prompt: str = SYSTEM_PROMPT) -> list[dict]:
         """AWS Bedrock integration — swap-ready."""
         import boto3
 
@@ -88,7 +215,7 @@ class LLMClient:
         body = json.dumps({
             "anthropic_version": "bedrock-2023-05-31",
             "max_tokens": 4096,
-            "system": SYSTEM_PROMPT,
+            "system": system_prompt,
             "messages": [{"role": "user", "content": user_message}],
         })
         response = await asyncio.to_thread(

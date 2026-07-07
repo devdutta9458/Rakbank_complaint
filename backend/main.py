@@ -15,6 +15,7 @@ from pydantic import BaseModel
 
 from services.parser import parse_upload, compute_analytics
 from services.llm import LLMClient
+from services import linkedin_service as li
 
 app = FastAPI(title="RAKBANK Complaint Analyzer", version="1.0.0")
 
@@ -262,6 +263,46 @@ async def list_jobs():
             }
             for jid in complaint_store
         ]
+    }
+
+
+LINKEDIN_JOB_ID = "linkedin-live"
+
+
+@app.post("/api/jobs/sync-linkedin")
+async def sync_linkedin_endpoint():
+    """Poll LinkedIn for @RAKBANK complaints and merge into the social job.
+
+    Also the local-dev target for what EventBridge triggers in production.
+    """
+    prior = complaint_store.get(LINKEDIN_JOB_ID, {})
+    try:
+        result = await li.sync_linkedin(llm_client, since=prior.get("cursor"))
+    except li.LinkedInConfigError as e:
+        raise HTTPException(503, str(e))
+    except li.LinkedInTokenExpiredError:
+        print("ALERT: LinkedIn Token Expired - Manual Refresh Required")
+        raise HTTPException(401, "LinkedIn Token Expired - Manual Refresh Required")
+    except li.LinkedInRateLimitError as e:
+        raise HTTPException(429, str(e))
+    except Exception as e:
+        raise HTTPException(502, f"LinkedIn sync failed: {e}")
+
+    merged = li.merge_complaints(prior.get("processed", []), result["complaints"])
+    complaint_store[LINKEDIN_JOB_ID] = {
+        "raw": merged,
+        "processed": merged,
+        "analytics": compute_analytics(merged),
+        "uploaded_at": datetime.utcnow().isoformat(),
+        "filename": "LinkedIn Live",
+        "cursor": result["cursor"],
+    }
+    return {
+        "job_id": LINKEDIN_JOB_ID,
+        "fetched": result["fetched"],
+        "new_complaints": len(result["complaints"]),
+        "total_complaints": len(merged),
+        "classified_by": result["classified_by"],
     }
 
 

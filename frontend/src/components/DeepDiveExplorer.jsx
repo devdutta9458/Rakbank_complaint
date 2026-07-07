@@ -1,5 +1,9 @@
 import { useState, useMemo } from 'react'
-import { Search, X, SlidersHorizontal, ChevronRight, FileText, Bot, Lightbulb, Hash } from 'lucide-react'
+import { Search, X, SlidersHorizontal, ChevronRight, FileText, Bot, Lightbulb, Hash, Linkedin, ExternalLink, Database } from 'lucide-react'
+
+// A complaint originates from LinkedIn social listening when platform === 'LinkedIn';
+// everything else is an internal (IBPS upload) complaint.
+const isSocial = (c) => c.platform === 'LinkedIn'
 
 const T1 = '#0D1117'
 const T2 = 'rgba(13,17,23,0.62)'
@@ -54,10 +58,13 @@ export default function DeepDiveExplorer({ complaints, categoryFilter, onClearFi
   const [search, setSearch]         = useState('')
   const [sentFilter, setSentFilter] = useState(null)
   const [sortBy, setSortBy]         = useState('date')
+  const [sourceFilter, setSourceFilter] = useState('all')
   const [selectedId, setSelectedId] = useState(null)
 
   const filtered = useMemo(() => {
     let d = [...complaints]
+    if (sourceFilter === 'linkedin') d = d.filter(isSocial)
+    else if (sourceFilter === 'internal') d = d.filter(c => !isSocial(c))
     if (categoryFilter) d = d.filter(c => c.analysis?.primary_category === categoryFilter)
     if (sentFilter) d = d.filter(c => c.analysis?.sentiment_score === sentFilter)
     if (search) {
@@ -74,7 +81,7 @@ export default function DeepDiveExplorer({ complaints, categoryFilter, onClearFi
         ? (b.analysis?.sentiment_score||0) - (a.analysis?.sentiment_score||0)
         : (b.raised_date||'').localeCompare(a.raised_date||'')
     )
-  }, [complaints, categoryFilter, sentFilter, search, sortBy])
+  }, [complaints, categoryFilter, sentFilter, search, sortBy, sourceFilter])
 
   const selected = useMemo(
     () => selectedId ? complaints.find(c => c.complaint_id === selectedId) ?? null : null,
@@ -117,6 +124,13 @@ export default function DeepDiveExplorer({ complaints, categoryFilter, onClearFi
             {[5,4,3,2,1].map(s => <option key={s} value={s}>{S[s].label} ({s})</option>)}
           </select>
 
+          <select value={sourceFilter} onChange={e => setSourceFilter(e.target.value)}
+            className="field" style={{ width:'auto', flexShrink:0 }}>
+            <option value="all">All Sources</option>
+            <option value="internal">Internal DB</option>
+            <option value="linkedin">LinkedIn</option>
+          </select>
+
           <select value={sortBy} onChange={e => setSortBy(e.target.value)}
             className="field" style={{ width:'auto', flexShrink:0 }}>
             <option value="date">By date</option>
@@ -138,10 +152,10 @@ export default function DeepDiveExplorer({ complaints, categoryFilter, onClearFi
           <table style={{ width:'100%', borderCollapse:'collapse', fontSize:13 }}>
             <thead>
               <tr style={{ background:'#F5F7FB', position:'sticky', top:0, zIndex:5 }}>
-                {['ID','Date','Category','Sub-Issue','Sentiment','Channel',''].map((h, i) => (
+                {['ID','Date','Source','Category','Sub-Issue','Sentiment','Channel',''].map((h, i) => (
                   <th key={i} style={{
                     padding:'10px 16px',
-                    textAlign: h==='Sentiment'?'center':h===''?'right':'left',
+                    textAlign: (h==='Sentiment'||h==='Source')?'center':h===''?'right':'left',
                     fontSize:10, fontWeight:700, letterSpacing:'0.08em', textTransform:'uppercase',
                     color:T4, borderBottom:`1px solid ${B1}`, whiteSpace:'nowrap',
                   }}>{h}</th>
@@ -167,6 +181,11 @@ export default function DeepDiveExplorer({ complaints, categoryFilter, onClearFi
                   >
                     <td style={{ padding:'11px 16px', fontFamily:'JetBrains Mono,monospace', fontSize:11, color:T4, whiteSpace:'nowrap' }}>{c.complaint_id}</td>
                     <td style={{ padding:'11px 16px', fontSize:12, color:T4, whiteSpace:'nowrap', fontVariantNumeric:'tabular-nums' }}>{(c.raised_date||'').slice(0,10)}</td>
+                    <td style={{ padding:'11px 16px', textAlign:'center' }}>
+                      {isSocial(c)
+                        ? <Linkedin size={14} color="#0A66C2" style={{ verticalAlign:'middle' }} aria-label="LinkedIn" />
+                        : <Database size={13} color={T4} style={{ verticalAlign:'middle' }} aria-label="Internal DB" />}
+                    </td>
                     <td style={{ padding:'11px 16px' }}>
                       <span style={{ fontSize:13, fontWeight:500, color:T1 }}>{c.analysis?.primary_category}</span>
                     </td>
@@ -178,7 +197,14 @@ export default function DeepDiveExplorer({ complaints, categoryFilter, onClearFi
                     </td>
                     <td style={{ padding:'11px 16px', fontSize:12, color:T4 }}>{c.channel}</td>
                     <td style={{ padding:'11px 16px', textAlign:'right' }}>
-                      <ChevronRight size={13} color={sel ? '#E60021' : T4} />
+                      {isSocial(c) && c.url
+                        ? <a href={c.url} target="_blank" rel="noopener noreferrer"
+                             onClick={e => e.stopPropagation()}
+                             title="Open on LinkedIn to reply"
+                             style={{ color:'#0A66C2', display:'inline-flex' }}>
+                            <ExternalLink size={13} />
+                          </a>
+                        : <ChevronRight size={13} color={sel ? '#E60021' : T4} />}
                     </td>
                   </tr>
                 )
@@ -211,6 +237,13 @@ export default function DeepDiveExplorer({ complaints, categoryFilter, onClearFi
               <p style={{ fontSize:12, color:T4, marginTop:4 }}>
                 {(selected.raised_date||'').slice(0,10)} · {selected.channel}
               </p>
+              {isSocial(selected) && (
+                <a href={selected.url} target="_blank" rel="noopener noreferrer"
+                   style={{ display:'inline-flex', alignItems:'center', gap:5, marginTop:7,
+                            fontSize:12, fontWeight:600, color:'#0A66C2', textDecoration:'none' }}>
+                  <Linkedin size={13} /> View on LinkedIn to reply <ExternalLink size={11} />
+                </a>
+              )}
             </div>
             <button className="btn-ghost" onClick={() => setSelectedId(null)} style={{ padding:'5px 7px', flexShrink:0 }}>
               <X size={14} />

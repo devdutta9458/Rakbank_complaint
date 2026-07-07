@@ -149,17 +149,22 @@ def _detect_emerging_clusters(processed: list[dict]) -> list[dict]:
             sub = c.get("analysis", {}).get("sub_issue", "")
             desc_snippet = c.get("description", "")[:80]
             if sub:
-                recent_issues.append({"sub_issue": sub, "snippet": desc_snippet})
+                recent_issues.append({
+                    "sub_issue": sub,
+                    "snippet": desc_snippet,
+                    "platform": c.get("platform"),
+                })
 
     issue_counts = Counter(item["sub_issue"] for item in recent_issues)
     clusters = []
     for issue, count in issue_counts.most_common(5):
         if count >= 3:
-            sample = next((r["snippet"] for r in recent_issues if r["sub_issue"] == issue), "")
+            match = next((r for r in recent_issues if r["sub_issue"] == issue), None)
             clusters.append({
                 "sub_issue": issue,
                 "count_in_window": count,
                 "window_days": 4,
-                "sample_snippet": sample,
+                "sample_snippet": match["snippet"] if match else "",
+                "platform": match["platform"] if match else None,
             })
     return clusters
