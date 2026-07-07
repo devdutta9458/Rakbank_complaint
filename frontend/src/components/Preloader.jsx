@@ -26,7 +26,7 @@ const CSS = `
 }
 `
 
-// Glass bubble surface — mimics real glass with a soft pinkish-red tint
+// Glass bubble surface — mimics real glass with a soft crimson tint
 function Sphere({ d, children, style }) {
   return (
     <div style={{
@@ -36,7 +36,7 @@ function Sphere({ d, children, style }) {
       border:'1.5px solid rgba(255,150,150,0.16)',
       backdropFilter:'blur(8px)',
       WebkitBackdropFilter:'blur(8px)',
-      boxShadow:'inset 0 2px 0 rgba(255,255,255,0.10), inset -15px -15px 35px rgba(0,0,0,0.18), 0 0 50px rgba(230,0,33,0.07), 0 18px 55px rgba(0,0,0,0.45)',
+      boxShadow:'inset 0 2px 0 rgba(255,255,255,0.10), inset -15px -15px 35px rgba(2,6,17,0.20), 0 0 50px rgba(230,0,33,0.08), 0 18px 55px rgba(2,6,17,0.45)',
       ...style,
     }}>
       {/* Refraction highlight — the bright crescent that makes glass look real */}
@@ -109,7 +109,7 @@ export default function Preloader({ onComplete }) {
       <style>{CSS}</style>
       <div style={{
         position:'fixed', inset:0, zIndex:9999,
-        background:'#09090F',
+        background:'#0F172A',
         display:'flex', alignItems:'center', justifyContent:'center',
         overflow:'hidden',
         // Delayed fade so the exit orb has a moment to expand first
@@ -121,14 +121,14 @@ export default function Preloader({ onComplete }) {
         {/* ── Ambient glow behind all spheres ── */}
         <div style={{
           position:'absolute', width:500, height:500, borderRadius:'50%', pointerEvents:'none',
-          background:'radial-gradient(circle, rgba(230,0,33,0.07) 0%, transparent 60%)',
+          background:'radial-gradient(circle, rgba(230,0,33,0.08) 0%, transparent 60%)',
           opacity: up ? 1 : 0, transition:'opacity 1.2s ease',
         }}/>
 
         {/* ── Exit expansion orb (soft coral wash before fade) ── */}
         <div style={{
           position:'absolute', width:8, height:8, borderRadius:'50%',
-          background:'radial-gradient(circle, rgba(200,0,28,0.38) 0%, rgba(120,0,16,0.18) 45%, transparent 72%)',
+          background:'radial-gradient(circle, rgba(200,0,28,0.34) 0%, rgba(120,0,16,0.18) 45%, transparent 72%)',
           transform: fading ? 'scale(500)' : 'scale(1)',
           opacity: fading ? 1 : 0,
           transition: fading ? 'transform 0.80s cubic-bezier(0.55,0,1,1), opacity 0.1s ease' : 'none',
@@ -157,7 +157,7 @@ export default function Preloader({ onComplete }) {
         }}>
           <Sphere d={220} style={{
             border:'1.5px solid rgba(255,165,165,0.20)',
-            boxShadow:'inset 0 2px 0 rgba(255,255,255,0.12), inset -22px -22px 48px rgba(0,0,0,0.20), 0 0 90px rgba(230,0,33,0.10), 0 24px 75px rgba(0,0,0,0.50)',
+            boxShadow:'inset 0 2px 0 rgba(255,255,255,0.12), inset -22px -22px 48px rgba(2,6,17,0.22), 0 0 90px rgba(230,0,33,0.12), 0 24px 75px rgba(2,6,17,0.50)',
           }}>
             {/* RAKBANK branding inside the sphere */}
             <div style={{
@@ -172,7 +172,7 @@ export default function Preloader({ onComplete }) {
                 fontSize:19, fontWeight:800, letterSpacing:'-0.04em',
                 color:'rgba(255,255,255,0.90)', userSelect:'none',
               }}>
-                RAK<em style={{ fontStyle:'normal', color:'rgba(255,120,130,0.90)' }}>BANK</em>
+                RAK<em style={{ fontStyle:'normal', color:'#E60021' }}>BANK</em>
               </div>
               <div style={{
                 fontFamily:'Inter, system-ui, sans-serif',

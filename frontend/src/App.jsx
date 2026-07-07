@@ -1,10 +1,12 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useRef } from 'react'
 import { CloudUpload, BarChart3, Table2, Settings, Activity } from 'lucide-react'
 import UploadConfig      from './components/UploadConfig'
 import ExecutiveInsights from './components/ExecutiveInsights'
 import DeepDiveExplorer  from './components/DeepDiveExplorer'
-import Preloader         from './components/Preloader'
-import VideoBackground   from './components/VideoBackground'
+import Preloader             from './components/Preloader'
+import Background3D          from './components/Background3D'
+import ScrollVideoBackground from './components/ScrollVideoBackground'
+import DataOverlays          from './components/DataOverlays'
 
 const NAV = [
   { id:'upload',   label:'Upload',    icon:CloudUpload },
@@ -30,8 +32,8 @@ function NavItem({ id, label, icon:Icon, active, onClick }) {
         padding:'8px 12px', borderRadius:10, border:'none', cursor:'pointer',
         fontSize:13, fontFamily:'Inter, system-ui, sans-serif',
         fontWeight: active ? 500 : 400, textAlign:'left', marginBottom:2,
-        background: active ? 'rgba(230,0,33,0.22)' : 'transparent',
-        color:      active ? '#fff' : 'rgba(255,255,255,0.50)',
+        background: active ? 'rgba(230,0,33,0.14)' : 'transparent',
+        color:      active ? '#fff' : 'rgba(241,245,249,0.50)',
         boxShadow:  active ? 'inset 3px 0 0 #E60021' : 'none',
         transition:'all 0.13s ease',
       }}
@@ -54,11 +56,11 @@ function NavItem({ id, label, icon:Icon, active, onClick }) {
   )
 }
 
-// Shared glass surface style — dark tinted, strong blur, crisp 1px border.
-const glass = (alpha = 0.55, blur = 24) => ({
-  background:            `rgba(10,12,20,${alpha})`,
-  backdropFilter:        `blur(${blur}px) saturate(160%)`,
-  WebkitBackdropFilter:  `blur(${blur}px) saturate(160%)`,
+// Shared glass surface style — slate tinted, frosty blur, delicate 1px border.
+const glass = (alpha = 0.50, blur = 12) => ({
+  background:            `rgba(15,23,42,${alpha})`,
+  backdropFilter:        `blur(${blur}px) saturate(150%)`,
+  WebkitBackdropFilter:  `blur(${blur}px) saturate(150%)`,
   border:                '1px solid rgba(255,255,255,0.10)',
 })
 
@@ -69,6 +71,8 @@ export default function App() {
   const [complaints, setComplaints]         = useState([])
   const [categoryFilter, setCategoryFilter] = useState(null)
   const [preloaderDone, setPreloaderDone]   = useState(false)
+  const scrollRef                           = useRef(null)
+  const progressRef                         = useRef(0)   // lerped scroll progress, written by the video scrubber
 
   const onComplete = useCallback((id, data, rows) => {
     setJobId(id); setAnalytics(data.analytics); setComplaints(rows); setTab('insights')
@@ -78,27 +82,29 @@ export default function App() {
     setCategoryFilter(p => p === cat ? null : cat); setTab('explorer')
   }, [])
 
-  // Upload tab → cinematic video bg.  All other tabs → solid premium dark.
+  // Upload tab → full living bg.  Other tabs → same scene, dimmed.
   const isVideoTab = tab === 'upload'
 
   return (
     <div style={{
       position:'relative', height:'100vh', width:'100vw',
       overflow:'hidden', isolation:'isolate',
-      // Smooth cross-fade between video-dark and dashboard-dark
-      background:  isVideoTab ? '#09090F' : '#0b0f19',
-      transition:  'background 0.65s ease',
+      background:'#0F172A',
     }}>
 
-      {/* ── Video layer — fades out the moment the user leaves the upload tab ── */}
-      <div style={{
-        position:'absolute', inset:0, zIndex:0,
-        opacity:        isVideoTab ? 1 : 0,
-        transition:     'opacity 0.65s ease',
-        pointerEvents:  'none',           // never blocks dashboard clicks when hidden
-      }}>
-        <VideoBackground />
+      {/* ── Background stack ──────────────────────────────────────
+        * Base:  flat brand texture (all tabs; dimmed off-upload).
+        * Above: scroll-scrubbed 3D card video — upload tab only.
+        *        Scrubbing writes lerped progress into progressRef,
+        *        which the data overlays read to choreograph fades.
+        */}
+      <div style={{ position:'absolute', inset:0, zIndex:0, pointerEvents:'none' }}>
+        <Background3D scrollRef={scrollRef} dimmed={!isVideoTab} />
+        <ScrollVideoBackground scrollRef={scrollRef} progressRef={progressRef} active={isVideoTab} />
       </div>
+
+      {/* ── z: 15 ── Floating data overlays synced to the video ── */}
+      {isVideoTab && <DataOverlays progressRef={progressRef} />}
 
       {/* ── z: 9999 ── Splash preloader ──────────────────────── */}
       {!preloaderDone && <Preloader onComplete={() => setPreloaderDone(true)} />}
@@ -109,8 +115,8 @@ export default function App() {
         left:SB_LEFT, top:24, bottom:24, width:SB_W,
         zIndex:50,
         borderRadius:20,
-        ...glass(0.55, 24),
-        boxShadow:'0 24px 64px rgba(0,0,0,0.48), 0 2px 8px rgba(0,0,0,0.24), inset 0 1px 0 rgba(255,255,255,0.07)',
+        ...glass(0.50, 12),
+        boxShadow:'0 24px 64px rgba(2,6,17,0.45), 0 2px 8px rgba(2,6,17,0.22), inset 0 1px 0 rgba(255,255,255,0.08)',
         display:'flex', flexDirection:'column', overflow:'hidden',
       }}>
 
@@ -149,7 +155,7 @@ export default function App() {
               <div style={{
                 display:'flex', alignItems:'center', gap:8,
                 padding:'9px 11px', borderRadius:10,
-                background:'rgba(230,0,33,0.12)', border:'1px solid rgba(230,0,33,0.22)',
+                background:'rgba(230,0,33,0.12)', border:'1px solid rgba(230,0,33,0.24)',
               }}>
                 <Activity size={12} color="#E60021" className="pulse-anim" style={{ flexShrink:0 }} />
                 <div style={{ flex:1, overflow:'hidden' }}>
@@ -177,8 +183,8 @@ export default function App() {
         left:HEADER_LEFT, right:24, top:24, height:HEADER_H,
         zIndex:20,
         borderRadius:12,
-        ...glass(0.42, 16),
-        boxShadow:'0 4px 20px rgba(0,0,0,0.28)',
+        ...glass(0.40, 12),
+        boxShadow:'0 4px 20px rgba(2,6,17,0.28)',
         display:'flex', alignItems:'center', padding:'0 16px',
       }}>
         <div style={{ display:'flex', alignItems:'center', gap:8, flex:1 }}>
@@ -190,7 +196,7 @@ export default function App() {
               <span style={{ fontSize:11, color:'rgba(255,255,255,0.20)' }}>/</span>
               <span style={{
                 fontSize:11, fontWeight:500, padding:'2px 8px', borderRadius:5,
-                background:'rgba(230,0,33,0.18)', color:'#ff6b80', border:'1px solid rgba(230,0,33,0.28)',
+                background:'rgba(230,0,33,0.14)', color:'#FF8095', border:'1px solid rgba(230,0,33,0.28)',
               }}>
                 {categoryFilter}
               </span>
@@ -229,7 +235,7 @@ export default function App() {
        * The video is visible through this transparent layer.
        * The sidebar and header (higher z-index) float on top.
        */}
-      <div style={{
+      <div ref={scrollRef} style={{
         position:'absolute',
         top:0, right:0, bottom:0,
         left: isVideoTab ? 0 : HEADER_LEFT,
@@ -244,7 +250,15 @@ export default function App() {
           padding:'88px 32px 48px',
           flex:1,
         }}>
-          {tab==='upload'   && <UploadConfig onComplete={onComplete} />}
+          {tab==='upload'   && (
+            <>
+              <UploadConfig onComplete={onComplete} />
+              {/* Scroll runway — gives the scrubber ~3 viewports of depth.
+                * Empty by design: the story plays out in the fixed video
+                * and the floating overlays, not in the document flow. */}
+              <div aria-hidden style={{ height:'280vh' }} />
+            </>
+          )}
           {tab==='insights' && <ExecutiveInsights analytics={analytics} onCategoryClick={onCategoryClick} />}
           {tab==='explorer' && (
             <DeepDiveExplorer

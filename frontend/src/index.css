@@ -4,18 +4,28 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ═══════════════════════════════════════════════════════════════
+   Next-Gen AI Fintech theme
+   Base: deep slate/navy. AI accents: teal / cyan / indigo.
+   RAKBANK red appears ONLY on the logo and primary CTAs.
+   ═══════════════════════════════════════════════════════════════ */
 :root {
-  --bg:   #F0F2F7;
-  --side: #FFFFFF;
-  --card: #FFFFFF;
-  --elev: #F5F7FB;
-  --t1:   #0D1117;
-  --t2:   rgba(13,17,23,0.62);
-  --t3:   rgba(13,17,23,0.42);
-  --t4:   rgba(13,17,23,0.26);
-  --b1:   rgba(13,17,23,0.08);
-  --b2:   rgba(13,17,23,0.15);
-  --red:  #E60021;
+  --bg:     #0F172A;
+  --bg2:    #1E293B;
+  --panel:  rgba(30,41,59,0.55);
+
+  --t1: #F1F5F9;
+  --t2: rgba(241,245,249,0.72);
+  --t3: rgba(241,245,249,0.50);
+  --t4: rgba(241,245,249,0.32);
+
+  --b1: rgba(255,255,255,0.10);
+  --b2: rgba(148,222,255,0.24);
+
+  --teal:   #2DD4BF;
+  --cyan:   #38BDF8;
+  --indigo: #818CF8;
+  --red:    #E60021;   /* brand + primary CTA only */
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -26,7 +36,7 @@ html {
 }
 body {
   font-family: 'Inter', system-ui, sans-serif;
-  background: #09090F; /* dark fallback shown before video loads */
+  background: var(--bg);
   color: var(--t1);
   font-size: 14px;
   line-height: 1.5;
@@ -35,10 +45,10 @@ body {
 
 ::-webkit-scrollbar        { width: 4px; height: 4px; }
 ::-webkit-scrollbar-track  { background: transparent; }
-::-webkit-scrollbar-thumb  { background: rgba(13,17,23,0.14); border-radius: 99px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(13,17,23,0.26); }
+::-webkit-scrollbar-thumb  { background: rgba(241,245,249,0.14); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(241,245,249,0.26); }
 
-/* ── Wordmark ──────────────────────────────────────────────── */
+/* ── Wordmark — the one sanctioned red accent besides CTAs ──── */
 .rak-wordmark {
   font-size: 16px; font-weight: 800;
   letter-spacing: -0.045em; line-height: 1;
@@ -46,45 +56,48 @@ body {
 }
 .rak-wordmark em { font-style: normal; color: var(--red); }
 
-/* ── Cards — frosted glass over video background ────────────── */
+/* ── Glass surfaces ──────────────────────────────────────────── */
 .card {
-  background: rgba(255,255,255,0.90);
-  backdrop-filter: blur(14px) saturate(160%);
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
-  border: 1px solid rgba(255,255,255,0.62);
-  border-radius: 14px;
-  box-shadow: 0 1px 4px rgba(8,10,16,0.10), 0 4px 20px rgba(8,10,16,0.12);
-}
-.card-sm {
-  background: rgba(255,255,255,0.90);
+  background: var(--panel);
   backdrop-filter: blur(12px) saturate(150%);
   -webkit-backdrop-filter: blur(12px) saturate(150%);
-  border: 1px solid rgba(255,255,255,0.60);
+  border: 1px solid var(--b1);
+  border-radius: 14px;
+  box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 8px 32px rgba(2,6,17,0.35);
+}
+.card-sm {
+  background: var(--panel);
+  backdrop-filter: blur(12px) saturate(150%);
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  border: 1px solid var(--b1);
   border-radius: 10px;
-  box-shadow: 0 1px 3px rgba(8,10,16,0.10);
+  box-shadow: 0 1px 0 rgba(255,255,255,0.05) inset, 0 4px 16px rgba(2,6,17,0.28);
 }
 .card-lift {
-  background: rgba(255,255,255,0.90);
-  backdrop-filter: blur(14px) saturate(160%);
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
-  border: 1px solid rgba(255,255,255,0.62);
+  background: var(--panel);
+  backdrop-filter: blur(12px) saturate(150%);
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  border: 1px solid var(--b1);
   border-radius: 14px;
-  box-shadow: 0 1px 4px rgba(8,10,16,0.10), 0 4px 20px rgba(8,10,16,0.12);
+  box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 8px 32px rgba(2,6,17,0.35);
   transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 .card-lift:hover {
   transform: translateY(-2px);
-  border-color: rgba(255,255,255,0.80);
-  box-shadow: 0 4px 12px rgba(8,10,16,0.14), 0 12px 36px rgba(8,10,16,0.16);
+  border-color: rgba(255,255,255,0.22);
+  box-shadow: 0 1px 0 rgba(255,255,255,0.08) inset,
+              0 12px 40px rgba(2,6,17,0.45),
+              0 0 24px rgba(230,0,33,0.10);
 }
 
 /* ── Buttons ───────────────────────────────────────────────── */
+/* Primary CTA — the only red action surface in the app */
 .btn-red {
   display: inline-flex; align-items: center; gap: 7px;
   padding: 9px 18px; background: var(--red); color: #fff;
   font-size: 13px; font-weight: 600; border-radius: 9px; border: none; cursor: pointer;
   letter-spacing: -0.01em;
-  box-shadow: 0 1px 0 rgba(255,255,255,0.18) inset, 0 3px 12px rgba(230,0,33,0.3);
+  box-shadow: 0 1px 0 rgba(255,255,255,0.18) inset, 0 3px 12px rgba(230,0,33,0.30);
   transition: all 0.15s;
 }
 .btn-red:hover  { background: #cc001d; box-shadow: 0 1px 0 rgba(255,255,255,0.18) inset, 0 5px 18px rgba(230,0,33,0.38); }
@@ -96,7 +109,7 @@ body {
   font-size: 13px; font-weight: 500; border-radius: 8px; border: none; cursor: pointer;
   transition: background 0.12s, color 0.12s;
 }
-.btn-ghost:hover { background: rgba(13,17,23,0.05); color: var(--t1); }
+.btn-ghost:hover { background: rgba(241,245,249,0.06); color: var(--t1); }
 
 .btn-outline {
   display: inline-flex; align-items: center; gap: 6px;
@@ -104,19 +117,20 @@ body {
   font-size: 13px; font-weight: 500; border-radius: 9px;
   border: 1px solid var(--b1); cursor: pointer; transition: all 0.14s;
 }
-.btn-outline:hover { border-color: var(--b2); color: var(--t1); background: rgba(13,17,23,0.03); }
+.btn-outline:hover { border-color: rgba(255,255,255,0.24); color: var(--t1); background: rgba(255,255,255,0.05); }
 
 /* ── Field ─────────────────────────────────────────────────── */
 .field {
-  width: 100%; background: #fff;
+  width: 100%; background: rgba(15,23,42,0.60);
   border: 1px solid var(--b1); border-radius: 9px;
   color: var(--t1); font-size: 13px; font-family: 'Inter', sans-serif;
   padding: 8px 12px; outline: none;
-  box-shadow: 0 1px 2px rgba(13,17,23,0.05);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 .field::placeholder { color: var(--t4); }
-.field:focus { border-color: var(--red); box-shadow: 0 0 0 3px rgba(230,0,33,0.08); }
+.field:focus { border-color: var(--red); box-shadow: 0 0 0 3px rgba(230,0,33,0.12); }
 
 /* ── Nav ───────────────────────────────────────────────────── */
 .nav-item {
@@ -126,9 +140,9 @@ body {
   text-align: left; background: transparent; color: var(--t3); margin-bottom: 1px;
   transition: background 0.12s, color 0.12s, box-shadow 0.12s;
 }
-.nav-item:hover  { background: rgba(13,17,23,0.05); color: var(--t2); }
+.nav-item:hover  { background: rgba(241,245,249,0.06); color: var(--t2); }
 .nav-item.active {
-  background: rgba(230,0,33,0.07); color: var(--t1); font-weight: 500;
+  background: rgba(230,0,33,0.10); color: var(--t1); font-weight: 500;
   box-shadow: inset 2px 0 0 var(--red);
 }
 
@@ -138,14 +152,91 @@ body {
   padding: 2px 8px; border-radius: 6px;
   font-size: 11px; font-weight: 600; letter-spacing: 0.01em;
 }
-.b1 { background: rgba(22,163,74,0.08);  color: #16a34a; border: 1px solid rgba(22,163,74,0.2);  }
-.b2 { background: rgba(2,132,199,0.08);  color: #0284c7; border: 1px solid rgba(2,132,199,0.2);  }
-.b3 { background: rgba(161,98,7,0.08);   color: #854d0e; border: 1px solid rgba(161,98,7,0.2);   }
-.b4 { background: rgba(194,65,12,0.08);  color: #c2410c; border: 1px solid rgba(194,65,12,0.2);  }
-.b5 { background: rgba(230,0,33,0.07);   color: #be0020; border: 1px solid rgba(230,0,33,0.2);   }
+.b1 { background: rgba(52,211,153,0.12);  color: #34d399; border: 1px solid rgba(52,211,153,0.28); }
+.b2 { background: rgba(56,189,248,0.12);  color: #38bdf8; border: 1px solid rgba(56,189,248,0.28); }
+.b3 { background: rgba(250,204,21,0.10);  color: #fbbf24; border: 1px solid rgba(250,204,21,0.26); }
+.b4 { background: rgba(251,146,60,0.12);  color: #fb923c; border: 1px solid rgba(251,146,60,0.28); }
+.b5 { background: rgba(129,140,248,0.12); color: #a5b4fc; border: 1px solid rgba(129,140,248,0.28); }
 
 /* ── Divider ───────────────────────────────────────────────── */
 .hr { height: 1px; background: var(--b1); }
+
+/* ── Background — flowing AI data texture ──────────────────── */
+/*
+ * Seamless Higgsfield tile drifting diagonally forever.
+ * End position is an exact multiple of the 768px tile size
+ * (2 across, 1 down), so the 60s loop restart is invisible.
+ */
+.bg-flow {
+  background-image: url('/assets/rakbank-redflow-tile.jpg');
+  background-repeat: repeat;
+  background-size: 768px 768px;
+  animation: bgFlow 60s linear infinite;
+  will-change: background-position;
+}
+@keyframes bgFlow {
+  from { background-position: 0 0; }
+  to   { background-position: 1536px 768px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bg-flow, .bg3d-orb { animation: none; }
+}
+
+.bg3d-orb {
+  border-radius: 50%;
+  filter: blur(30px);
+  animation: orbDrift 18s ease-in-out infinite alternate;
+  transition: opacity 0.65s ease;
+}
+.bg3d-orb-slow { animation-duration: 26s; animation-direction: alternate-reverse; }
+@keyframes orbDrift {
+  from { transform: translate3d(0, 0, 0)    scale(1);    }
+  to   { transform: translate3d(4%, -5%, 0) scale(1.10); }
+}
+
+/* ── Drop zone — lively cyan glow while dragging ───────────── */
+.dz-active {
+  animation: dzPulse 1.1s ease-in-out infinite;
+}
+@keyframes dzPulse {
+  0%, 100% { box-shadow: 0 0 0 0   rgba(230,0,33,0.35), 0 0 28px rgba(230,0,33,0.16) inset; }
+  50%      { box-shadow: 0 0 0 6px rgba(230,0,33,0.10), 0 0 44px rgba(230,0,33,0.24) inset; }
+}
+
+/* ── Scroll-scrub overlays ─────────────────────────────────── */
+.tw-caret {
+  display: inline-block;
+  width: 7px; height: 13px; margin-left: 3px;
+  background: rgba(255,255,255,0.88);
+  vertical-align: -2px;
+  animation: caretBlink 0.9s step-end infinite;
+}
+@keyframes caretBlink { 50% { opacity: 0; } }
+
+.dash-flow {
+  stroke-dasharray: 5 8;
+  animation: dashFlow 1.1s linear infinite;
+}
+@keyframes dashFlow { to { stroke-dashoffset: -26; } }
+
+.hub-pulse {
+  transform-origin: 212px 55px;
+  animation: hubPulse 2.4s ease-out infinite;
+}
+@keyframes hubPulse {
+  0%   { transform: scale(1);    opacity: 0.6; }
+  100% { transform: scale(1.55); opacity: 0;   }
+}
+
+.scroll-hint-dot {
+  width: 3px; height: 18px; border-radius: 99px;
+  background: linear-gradient(180deg, rgba(230,0,33,0.85), transparent);
+  animation: hintDrop 1.6s ease-in-out infinite;
+}
+@keyframes hintDrop {
+  0%, 100% { transform: translateY(0);   opacity: 1;   }
+  60%      { transform: translateY(8px); opacity: 0.3; }
+}
 
 /* ── Animations ────────────────────────────────────────────── */
 @keyframes fadeUp  { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:translateY(0); } }
@@ -163,11 +254,12 @@ body {
 
 /* ── Recharts ──────────────────────────────────────────────── */
 .recharts-tooltip-wrapper > div {
-  background: #0e1520 !important;
+  background: rgba(15,23,42,0.92) !important;
+  backdrop-filter: blur(12px) !important;
   border: 1px solid rgba(255,255,255,0.10) !important;
   border-radius: 10px !important;
-  box-shadow: 0 8px 32px rgba(0,0,0,0.50) !important;
+  box-shadow: 0 8px 32px rgba(2,6,17,0.55) !important;
   padding: 10px 14px !important;
   font-family: 'Inter', sans-serif !important;
-  color: #ffffff !important;
+  color: #F1F5F9 !important;
 }
