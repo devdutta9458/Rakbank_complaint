@@ -14,6 +14,7 @@ Env:
 
 import json
 import os
+import traceback
 import uuid
 from datetime import datetime
 from typing import Optional
@@ -79,6 +80,9 @@ async def upload_file(file: UploadFile = File(...)):
         try:
             analyses = await llm_client.analyze_complaints(batch)
         except Exception:
+            # Surface the reason in CloudWatch — a silent fallback here once
+            # masked a retired-model 404 for days.
+            traceback.print_exc()
             analyses = [_fallback_analysis(c) for c in batch]
         processed.extend({**c, "analysis": a} for c, a in zip(batch, analyses))
 

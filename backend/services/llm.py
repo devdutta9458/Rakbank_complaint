@@ -66,12 +66,15 @@ class LLMClient:
         client = self._get_anthropic_client()
         response = await asyncio.to_thread(
             client.messages.create,
-            model="claude-3-5-sonnet-20241022",
-            max_tokens=4096,
+            model=os.getenv("LLM_MODEL", "claude-sonnet-5"),
+            max_tokens=8192,
+            # Classification pipeline: skip adaptive thinking for speed/cost
+            # (on Sonnet 5, omitting `thinking` would run adaptive by default).
+            thinking={"type": "disabled"},
             system=SYSTEM_PROMPT,
             messages=[{"role": "user", "content": user_message}],
         )
-        text = response.content[0].text
+        text = next(b.text for b in response.content if b.type == "text")
         return self._parse_response(text)
 
     async def _call_bedrock(self, user_message: str) -> list[dict]:
@@ -91,7 +94,7 @@ class LLMClient:
         response = await asyncio.to_thread(
             bedrock.invoke_model,
             body=body,
-            modelId="anthropic.claude-3-5-sonnet-20241022-v2:0",
+            modelId=os.getenv("LLM_MODEL_BEDROCK", "anthropic.claude-sonnet-5"),
             accept="application/json",
             contentType="application/json",
         )
