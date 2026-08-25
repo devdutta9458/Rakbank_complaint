@@ -4,6 +4,8 @@ import {
   BarChart3, CheckCircle2, Loader2, AlertCircle, ArrowRight, Sparkles,
 } from 'lucide-react'
 
+const API_BASE = import.meta.env.VITE_API_URL || ''
+
 const STAGES = [
   { key:'ingesting',   label:'Parsing',      icon:FileSpreadsheet, color:'#CBD5E1' },
   { key:'anonymizing', label:'Anonymizing',  icon:ShieldCheck,     color:'#FF8095' },
@@ -50,20 +52,20 @@ export default function UploadConfig({ onComplete }) {
     setStatus({ stage:'ingesting', progress:5, message:'Uploading…' })
     const fd = new FormData(); fd.append('file', file)
     try {
-      const r = await fetch('/api/upload', { method:'POST', body:fd })
+      const r = await fetch(`${API_BASE}/api/upload`, { method:'POST', body:fd })
       if (!r.ok) { const e = await parseJson(r); throw new Error(e.detail || 'Upload failed') }
       const { job_id, total_complaints } = await parseJson(r)
       setStatus({ stage:'anonymizing', progress:15, message:`${total_complaints} complaints ingested` })
       let done = false
       while (!done) {
         await new Promise(res => setTimeout(res, 800))
-        const sr = await fetch(`/api/status/${job_id}`)
+        const sr = await fetch(`${API_BASE}/api/status/${job_id}`)
         const data = await parseJson(sr)
         setStatus({ stage:data.status, progress:data.progress, message:data.message })
         if (data.status === 'complete') {
           done = true
           const [ar, cr] = await Promise.all([
-            fetch(`/api/analytics/${job_id}`), fetch(`/api/complaints/${job_id}`),
+            fetch(`${API_BASE}/api/analytics/${job_id}`), fetch(`${API_BASE}/api/complaints/${job_id}`),
           ])
           onComplete(job_id, await parseJson(ar), (await parseJson(cr)).complaints)
         } else if (data.status === 'error') throw new Error(data.message)
